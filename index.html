@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-27 13:15">
+<meta name="vc-version" content="2026-11-28 15:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -718,14 +718,15 @@ function spotHTML(id){const s=spotOf(id);if(!s)return '';
     (s.before&&s.after?'Between <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b> and <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':s.before?'After <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b>, at the end':s.after?'First, before <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':'The only record on the shelf')+'</span></div>'}
 function openRecord(id){
   const r=S.records.find(x=>x.id===id);if(!r)return;
+  const showVal=S.tab==='value'||r.status==='wanted'||S.revealVal===r.id;S.revealVal=null;
   const link=safeUrl(sourceLink(r));
   const sh=openSheet('<div class="sheet-head"><div style="flex:1"><span class="eyebrow">'+(r.status==='owned'?'In my collection':'On my wishlist'+(r.any_pressing?' · any pressing':''))+'</span><h2>'+esc(r.title)+'</h2><p class="muted">'+esc(r.artist)+'</p></div><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
     (r.status==='wanted'&&S.claimed.includes(r.id)?'<div class="notice info"><b>🎁 Someone in the family is getting you this.</b> Best not to buy it yourself.</div>':'')+(!r.cover_url?'<div class="notice info">No cover yet. <button class="btn small" id="findCover" style="margin-left:6px">Find the cover</button></div>':'')+(r.status==='owned'&&r.pressing_confirmed===false?'<div class="notice warn"><b>Pressing not confirmed.</b> Saved with a best guess. <button class="btn small" id="fixP" style="margin-left:6px">Fix the pressing</button></div>':'')+
     '<div class="detail">'+sleeve(r,'lg')+'<div class="stack">'+(r.status==='owned'?spotHTML(r.id):'')+
     '<dl class="kv">'+facts(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+((r.genres||[]).length?'<dt>Genre</dt><dd>'+esc([...(r.genres||[]),...(r.styles||[])].join(', '))+'</dd>':'')+
     (r.condition_media||r.condition_sleeve?'<dt>Condition</dt><dd>Record '+esc(r.condition_media||'—')+' · Sleeve '+esc(r.condition_sleeve||'—')+'</dd>':'')+(r.bought_where?'<dt>Bought</dt><dd>'+esc(r.bought_where)+(r.price_paid!=null&&r.price_paid!==''?' · $'+esc(Number(r.price_paid).toFixed(2)):'')+'</dd>':'')+
-    (S.tab==='value'||r.status==='wanted'?valueHTML(r):'')+(r.notes?'<dt>Notes</dt><dd>'+esc(r.notes)+'</dd>':'')+(r.status==='wanted'&&r.desire?'<dt>Desire</dt><dd>'+esc(r.desire)+' of 10</dd>':'')+'</dl>'+(r.status==='wanted'&&safeUrl(r.buy_url)?'<a class="btn small" style="align-self:flex-start" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy it ↗</a>':'')+
-    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(r.cover_url?'<button class="btn small ghost" id="findCover2" style="align-self:flex-start;padding-left:0">Wrong or missing cover? Find the cover</button>':'')+(S.settings.discogs_token&&(S.tab==='value'||r.status==='wanted')?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
+    (showVal?valueHTML(r):'')+(r.notes?'<dt>Notes</dt><dd>'+esc(r.notes)+'</dd>':'')+(r.status==='wanted'&&r.desire?'<dt>Desire</dt><dd>'+esc(r.desire)+' of 10</dd>':'')+'</dl>'+(r.status==='wanted'&&safeUrl(r.buy_url)?'<a class="btn small" style="align-self:flex-start" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy it ↗</a>':'')+
+    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(r.cover_url?'<button class="btn small ghost" id="findCover2" style="align-self:flex-start;padding-left:0">Wrong or missing cover? Find the cover</button>':'')+(!showVal&&r.status==='owned'?'<button class="btn small" id="valShow" data-vbtn style="align-self:flex-start">Look up value</button>':'')+(S.settings.discogs_token&&showVal?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
     '</div></div><h3>Tracklist</h3><div id="trkList">'+tracklistHTML(r.tracks,r)+'</div><div id="storyAbout" data-rid="'+esc(r.id)+'">'+aboutHTML(r)+'</div><div id="storyCredits">'+creditsHTML(r)+'</div>'+
     '<div class="row">'+(r.status==='wanted'?'<button class="btn primary" id="got">I got it</button>':'<button class="btn" id="shelfGo">Show on shelf</button>')+'<button class="btn" id="edit">Edit details</button><button class="btn ghost" id="del" style="color:var(--accent-ink)">Remove</button></div>');
   sh.querySelector('#x').onclick=closeSheet;bindStory(sh,r);loadStory(r);
@@ -735,7 +736,12 @@ function openRecord(id){
   const got=sh.querySelector('#got');if(got)got.onclick=()=>gotIt(r);
   const fc2=sh.querySelector('#findCover2');if(fc2)fc2.onclick=()=>openAddFlow({mode:r.status,fix:r,keepStatus:true,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}});
   const fc=sh.querySelector('#findCover');if(fc)fc.onclick=()=>openAddFlow({mode:r.status,fix:r,keepStatus:true,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}});
-  const c1=sh.querySelector('#chk1');if(c1)c1.onclick=()=>{c1.textContent='Checking Discogs…';checkValues([r.id],{after:()=>{closeSheet();openRecord(r.id)}})};
+  const c1=sh.querySelector('#chk1');if(c1)c1.onclick=()=>{c1.textContent='Checking Discogs…';checkValues([r.id],{after:()=>{S.revealVal=r.id;closeSheet();openRecord(r.id)}})};
+  const vs=sh.querySelector('#valShow');if(vs)vs.onclick=()=>{
+    const fresh=r.value_checked_at&&Date.now()-new Date(r.value_checked_at).getTime()<30*864e5;
+    if(fresh){S.revealVal=r.id;closeSheet();openRecord(r.id);return}
+    if(!S.settings.discogs_token){toast('Values come from Discogs. Add your free Discogs token in Settings first.',6000);openSettings();return}
+    vs.textContent='Checking Discogs…';checkValues([r.id],{after:()=>{S.revealVal=r.id;closeSheet();openRecord(r.id)}})};
   const sg=sh.querySelector('#shelfGo');if(sg)sg.onclick=()=>{S.focusId=r.id;closeSheet();setTab('shelf')};
 }
 function confirmSheet(title,body,yes,onYes){const sh=openSheet('<h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="row"><button class="btn primary" id="yes">'+esc(yes)+'</button><button class="btn" id="no">Cancel</button></div>');sh.querySelector('#yes').onclick=onYes;sh.querySelector('#no').onclick=closeSheet}
