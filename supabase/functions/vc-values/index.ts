@@ -58,8 +58,9 @@ async function match(token: string, r: any): Promise<{ kind: "release" | "master
 }
 
 async function value(token: string, r: any) {
-  const mt = await match(token, r);
   const now = new Date().toISOString();
+  if (r.not_on_discogs) return { discogs_match: "none", value_checked_at: now, value_prev: r.value_amount ?? null, value_amount: null, value_lowest: null, value_suggested: null, value_for_sale: null, value_basis: "Not on Discogs" };
+  const mt = await match(token, r);
   const base: any = { discogs_match: mt.kind, discogs_release_id: mt.release || null, discogs_master_id: mt.master || null, value_checked_at: now };
   if (mt.kind === "none") return { ...base, value_amount: null, value_basis: "no Discogs match" };
   let lowest: number | null = null, forSale: number | null = null, suggested: number | null = null, basis = "";
