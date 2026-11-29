@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 12:30">
+<meta name="vc-version" content="2026-11-29 12:50">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -380,7 +380,7 @@ async function enrichCovers(){
 
 /* ---------- shelf order ---------- */
 const KEYS={artist:'Artist',genre:'Genre',decade:'Era (decade)',year:'Year',title:'Title',label:'Label'};
-const VARIOUS='Various artists',HOLIDAY='Holiday',COMEDY='Comedy & novelty';
+const VARIOUS='Various artists',HOLIDAY='Christmas',COMEDY='Comedy & novelty';
 /* Holiday and comedy records can live in their own sections at the end of the shelf.
    Automatic from genre, style or title; a record's "Shelf section" setting overrides it. */
 const autoSpecial=r=>{const g=[...(r.genres||[]),...(r.styles||[])].join(' ').toLowerCase(),t=String(r.title||'').toLowerCase();
@@ -428,7 +428,7 @@ function spotOf(id){
   const inSec=list.filter(r=>sectionOf(r,rule)===sec);
   return {pos:i+1,total:list.length,section:sec,secPos:inSec.findIndex(r=>r.id===id)+1,secTotal:inSec.length,before:list[i-1]||null,after:list[i+1]||null};
 }
-function ruleText(rule){return rule.order.map(k=>KEYS[k]).join(' → ')+(rule.ignoreThe?' · ignoring “The”':'')+(()=>{const x=[];if(rule.holidaySection!==false)x.push('holiday');if(rule.comedySection!==false)x.push('comedy & novelty');if(rule.variousSection)x.push('various artists');return x.length?' · '+x.join(', ')+' at the end':''})()}
+function ruleText(rule){return rule.order.map(k=>KEYS[k]).join(' → ')+(rule.ignoreThe?' · ignoring “The”':'')+(()=>{const x=[];if(rule.holidaySection!==false)x.push('Christmas');if(rule.comedySection!==false)x.push('comedy & novelty');if(rule.variousSection)x.push('various artists');return x.length?' · '+x.join(', ')+' at the end':''})()}
 
 /* ---------- small UI helpers ---------- */
 function sleeve(r,size){
@@ -1130,7 +1130,7 @@ function openShelfRule(){
     '<form id="fRule" class="stack"><span class="eyebrow">Or build your own</span>'+ord.map((k,i)=>'<div class="ruleRow"><span>'+(i+1)+'</span><select name="k'+i+'" aria-label="Sort level '+(i+1)+'">'+opts(k)+'</select></div>').join('')+
     '<label class="chk"><input type="checkbox" name="ignoreThe"'+(rule.ignoreThe?' checked':'')+'>Ignore “The”, “A” and “An” (The Beatles goes under B)</label>'+
     '<label class="chk"><input type="checkbox" name="variousSection"'+(rule.variousSection?' checked':'')+'>Various-artists records get their own section at the end (greatest hits by one artist stay with that artist)</label>'+
-    '<label class="chk"><input type="checkbox" name="holidaySection"'+(rule.holidaySection!==false?' checked':'')+'>Holiday records get their own section at the end</label>'+
+    '<label class="chk"><input type="checkbox" name="holidaySection"'+(rule.holidaySection!==false?' checked':'')+'>Christmas records get their own section at the end</label>'+
     '<label class="chk"><input type="checkbox" name="comedySection"'+(rule.comedySection!==false?' checked':'')+'>Comedy and novelty records get their own section at the end</label>'+
     '<button class="btn primary block">Save my shelf order</button></form>');
   sh.querySelector('#x').onclick=closeSheet;
