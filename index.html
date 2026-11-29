@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 12:50">
+<meta name="vc-version" content="2026-11-29 13:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -93,6 +93,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .match code,.none code,.why code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#f0eee9;padding:1px 5px;border-radius:4px;word-break:break-all}
 .none{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .cheat dd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cheat dd span{min-width:0;word-break:break-word}
+.sortline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-4px}.sortline b{color:var(--ink,inherit);font-weight:600}.linkbtn{border:0;background:none;padding:0 2px;min-height:36px;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,#b3341b);cursor:pointer;white-space:nowrap}
 .vlink{width:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.vlink:hover{background:#0000000a}.chev{font-size:14px;font-weight:600;white-space:nowrap;color:var(--accent-ink,inherit)}
 .vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vstats>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.vstats b{font-size:20px}
 @media(max-width:600px){.vstats{grid-template-columns:1fr 1fr}.vstats>div:first-child{grid-column:1/-1}}
@@ -1112,8 +1113,7 @@ function renderShelf(){
   const rule=S.settings.shelf_rule;const list=shelf();
   if(!list.length){view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('shelf')+'</div><div class="card stack"><p><b>Sorted by:</b> '+esc(ruleText(rule))+'</p><button class="btn" id="rule">Change how my shelf is sorted</button></div><p class="muted">Add records and they’ll line up here in shelf order.</p></div>';$('#rule').onclick=openShelfRule;bindCollSeg();return}
   const q=S.shelfQ.toLowerCase();const secs=[];list.forEach((r,i)=>{const s=sectionOf(r,rule);let last=secs[secs.length-1];if(!last||last.s!==s){last={s,items:[]};secs.push(last)}last.items.push({r,pos:i+1})});
-  view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('shelf')+'</div><span class="muted count small">'+list.length+' records in shelf order</span>'+
-    '<div class="card stack" style="gap:8px"><p><b>Sorted by:</b> '+esc(ruleText(rule))+'</p><button class="btn small" id="rule" style="align-self:flex-start">Change how my shelf is sorted</button></div>'+
+  view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('shelf')+'</div><div class="sortline"><span class="small muted">'+list.length+' records · <b>'+esc(rule.order.map(k=>KEYS[k]).join(' → '))+'</b></span><button class="linkbtn" id="rule" aria-label="Change how my shelf is sorted">Change sort</button></div>'+
     '<input type="search" id="sq" placeholder="Find a record on my shelf" value="'+esc(S.shelfQ)+'" aria-label="Find a record on my shelf">'+
     secs.map(s=>'<section class="shelf-sec"><h3><span>'+esc(s.s)+'</span><span class="small muted">'+s.items.length+'</span></h3>'+s.items.map(({r,pos})=>{const hit=(q&&(r.title+' '+r.artist).toLowerCase().includes(q))||S.focusId===r.id;return '<button class="spine'+(hit?' hit':'')+'" data-id="'+esc(r.id)+'" id="sp-'+esc(r.id)+'"><span class="pos">'+pos+'</span>'+sleeve(r)+'<span><b>'+esc(r.artist)+'</b><span>'+esc(r.title)+(r.year?' · '+r.year:'')+'</span></span></button>'}).join('')+'</section>').join('')+'</div>';
   $('#rule').onclick=openShelfRule;bindCollSeg();
