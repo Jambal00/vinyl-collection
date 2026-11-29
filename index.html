@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 13:05">
+<meta name="vc-version" content="2026-11-29 14:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -93,6 +93,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .match code,.none code,.why code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#f0eee9;padding:1px 5px;border-radius:4px;word-break:break-all}
 .none{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .cheat dd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cheat dd span{min-width:0;word-break:break-word}
+.slimnote{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;border:1px solid #f0d58a;background:#fff8e1;border-radius:10px;padding:6px 12px;font:inherit;font-size:14px;color:inherit;cursor:pointer;text-align:left}.slimnote .go{font-weight:600;color:var(--accent-ink,#b3341b);white-space:nowrap}
 .sortline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-4px}.sortline b{color:var(--ink,inherit);font-weight:600}.linkbtn{border:0;background:none;padding:0 2px;min-height:36px;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,#b3341b);cursor:pointer;white-space:nowrap}
 .vlink{width:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.vlink:hover{background:#0000000a}.chev{font-size:14px;font-weight:600;white-space:nowrap;color:var(--accent-ink,inherit)}
 .vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vstats>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.vstats b{font-size:20px}
@@ -759,16 +760,17 @@ function renderCollection(){
   else list.sort((a,b)=>artistKey(a.artist,{ignoreThe:true}).localeCompare(artistKey(b.artist,{ignoreThe:true}))||(a.year||0)-(b.year||0));
   const unconf=owned.filter(r=>r.pressing_confirmed===false&&!r.not_on_discogs).length;
   view.innerHTML='<div class="stack">'+
-    '<div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('collection')+'</div><span class="muted count small">'+list.length+(list.length!==owned.length?' of '+owned.length:'')+' records</span>'+
+    '<div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('collection')+'</div><div class="sortline"><span class="small muted">'+list.length+(list.length!==owned.length?' of '+owned.length:'')+' records · <b>'+esc([{artist:'Artist',year:'Year',recent:'Recently added',shelf:'Shelf order'}[f.sort]||'Artist',f.genre,f.decade].filter(Boolean).join(' · '))+'</b></span><button class="linkbtn" id="fTog" aria-expanded="'+!!S.showFilters+'">'+(S.showFilters?'Done':'Filter & sort')+'</button></div>'+
     '<input type="search" id="q" placeholder="Search artist, title or label" value="'+esc(f.q)+'" aria-label="Search the collection">'+
-    '<div class="filters"><select id="fg" aria-label="Genre"><option value="">All genres</option>'+genresAll().map(g=>'<option'+(g===f.genre?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'+
+    '<div class="filters'+(S.showFilters?'':' hidden')+'"><select id="fg" aria-label="Genre"><option value="">All genres</option>'+genresAll().map(g=>'<option'+(g===f.genre?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select>'+
     '<select id="fd" aria-label="Era"><option value="">All eras</option>'+decadesAll().map(d=>'<option'+(d===f.decade?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select>'+
-    '<select id="fs" aria-label="Sort">'+[['artist','Sort: artist'],['year','Sort: year'],['recent','Sort: recently added'],['shelf','Sort: shelf order']].map(o=>'<option value="'+o[0]+'"'+(o[0]===f.sort?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
-    (unconf?'<div class="notice warn" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>'+unconf+' pressing'+(unconf>1?'s':'')+' to confirm.</b> Match them by what’s etched near the label.</span><button class="btn small" id="openPL">Match by runout</button></div>':'')+
+    '<select id="fs" aria-label="Sort">'+[['artist','Sort: artist'],['year','Sort: year'],['recent','Sort: recently added'],['shelf','Sort: shelf order']].map(o=>'<option value="'+o[0]+'"'+(o[0]===f.sort?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+(f.genre||f.decade||f.sort!=='artist'?'<button class="linkbtn" id="fClr">Clear</button>':'')+'</div>'+
+    (unconf?'<button class="slimnote" id="openPL"><span><b>'+unconf+' pressing'+(unconf>1?'s':'')+' to confirm</b></span><span class="go">Match by runout ›</span></button>':'')+
     (!list.length?'<p class="muted">Nothing matches those filters.</p>':'<div class="covers">'+list.map(r=>'<button class="tile" data-id="'+esc(r.id)+'">'+sleeve(r)+'<b>'+esc(r.title)+'</b><span>'+esc(r.artist)+(r.year?' · '+r.year:'')+'</span></button>').join('')+'</div>')+
     '</div>';
   $('#q').oninput=e=>{f.q=e.target.value;const pos=e.target.selectionStart;renderCollection();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)};
   $('#fg').onchange=e=>{f.genre=e.target.value;renderCollection()};$('#fd').onchange=e=>{f.decade=e.target.value;renderCollection()};$('#fs').onchange=e=>{f.sort=e.target.value;renderCollection()};
+  $('#fTog').onclick=()=>{S.showFilters=!S.showFilters;renderCollection()};const fc=view.querySelector('#fClr');if(fc)fc.onclick=()=>{f.genre='';f.decade='';f.sort='artist';renderCollection()};
   view.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openRecord(t.dataset.id));bindCollSeg();const pl=view.querySelector('#openPL');if(pl)pl.onclick=()=>openPressingList();
 }
 
