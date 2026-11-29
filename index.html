@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 15:00">
+<meta name="vc-version" content="2026-11-29 15:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -460,7 +460,7 @@ function sellUrl(r){
   return '';
 }
 function valueHTML(r){
-  if(r.status==='owned')return r.value_amount!=null&&!r.not_on_discogs?'<dt>Value</dt><dd>'+money(r.value_amount)+'</dd>':''; // owned: just the price (Nov 29)
+  if(r.status==='owned'&&S.tab!=='value')return r.value_amount!=null&&!r.not_on_discogs?'<dt>Value</dt><dd>'+money(r.value_amount)+'</dd>':''; // owned, outside the Value tab: just the price (Nov 29). The Value tab keeps the full detail.
   if(!r.value_checked_at)return '';
   if(r.not_on_discogs)return '<dt>Value</dt><dd class="muted">Not on Discogs · not priced</dd>';
   if(r.discogs_match==='none')return '<dt>Value</dt><dd class="muted">Not found on Discogs</dd>';
@@ -909,7 +909,7 @@ function openRecord(id){
     '<dl class="kv">'+facts(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+((r.genres||[]).length?'<dt>Genre</dt><dd>'+esc([...(r.genres||[]),...(r.styles||[])].join(', '))+'</dd>':'')+
     (r.runout_a||r.runout_b?'<dt>Runout</dt><dd class="mono">'+esc([r.runout_a?'A: '+r.runout_a:'',r.runout_b?'B: '+r.runout_b:''].filter(Boolean).join(' · '))+'</dd>':'')+(r.condition_media||r.condition_sleeve?'<dt>Condition</dt><dd>Record '+esc(r.condition_media||'—')+' · Sleeve '+esc(r.condition_sleeve||'—')+'</dd>':'')+(r.bought_where?'<dt>Bought</dt><dd>'+esc(r.bought_where)+(r.price_paid!=null&&r.price_paid!==''?' · $'+esc(Number(r.price_paid).toFixed(2)):'')+'</dd>':'')+
     (showVal?valueHTML(r):'')+(r.notes?'<dt>Notes</dt><dd>'+esc(r.notes)+'</dd>':'')+(r.status==='wanted'&&r.desire?'<dt>Desire</dt><dd>'+esc(r.desire)+' of 10</dd>':'')+'</dl>'+(r.status==='wanted'&&safeUrl(r.buy_url)?'<a class="btn small" style="align-self:flex-start" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy it ↗</a>':'')+
-    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(r.status==='owned'&&r.pressing_confirmed!==false&&!r.not_on_discogs?'<button class="btn small ghost" id="mbr2" style="align-self:flex-start;padding-left:0">Wrong pressing? Match by runout</button>':'')+(r.cover_url?'<button class="btn small ghost" id="findCover2" style="align-self:flex-start;padding-left:0">Wrong or missing cover? Find the cover</button>':'')+(!showVal&&r.status==='owned'?'<button class="btn small" id="valShow" data-vbtn style="align-self:flex-start">Look up value</button>':'')+(S.settings.discogs_token&&showVal&&r.status!=='owned'?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
+    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(r.status==='owned'&&r.pressing_confirmed!==false&&!r.not_on_discogs?'<button class="btn small ghost" id="mbr2" style="align-self:flex-start;padding-left:0">Wrong pressing? Match by runout</button>':'')+(r.cover_url?'<button class="btn small ghost" id="findCover2" style="align-self:flex-start;padding-left:0">Wrong or missing cover? Find the cover</button>':'')+(!showVal&&r.status==='owned'?'<button class="btn small" id="valShow" data-vbtn style="align-self:flex-start">Look up value</button>':'')+(S.settings.discogs_token&&showVal&&(r.status!=='owned'||S.tab==='value')?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
     '</div></div><h3>Tracklist</h3><div id="trkList">'+tracklistHTML(r.tracks,r)+'</div><div id="storyAbout" data-rid="'+esc(r.id)+'">'+aboutHTML(r)+'</div><div id="storyCredits">'+creditsHTML(r)+'</div>'+
     '<div class="row">'+(r.status==='wanted'?'<button class="btn primary" id="got">I got it</button>':'<button class="btn" id="shelfGo">Show on shelf</button>')+'<button class="btn" id="edit">Edit details</button><button class="btn ghost" id="del" style="color:var(--accent-ink)">Remove</button></div>');
   sh.querySelector('#x').onclick=closeSheet;bindStory(sh,r);loadStory(r);
