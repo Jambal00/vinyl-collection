@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 11:35">
+<meta name="vc-version" content="2026-11-29 11:45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -86,7 +86,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .where{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;background:#232126;color:#fff;border-radius:14px;padding:14px 16px;margin:8px 0 14px}.where div{display:flex;flex-direction:column;gap:4px}.where span{font-size:13px;line-height:1.45;color:#d9d6dc}
 .cand.plrow{width:100%;text-align:left;font:inherit;color:inherit;background:#fff;cursor:pointer;grid-template-columns:56px minmax(0,1fr) auto;align-items:center}.cand.plrow .sleeve{width:56px;height:56px}.cand.plrow>div{min-width:0}.cand.plrow b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cand.plrow .pill{align-self:center}.cand.plrow .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plrow .badge{display:none}
-.pill{font-size:12px;font-weight:700;background:#fde7a6;color:#5a4300;border-radius:99px;padding:3px 9px;white-space:nowrap;align-self:flex-start}.pill.s-strong{background:#dcefe1;color:#145a2b}.pill.s-weak{background:#eeeae4;color:#4a464e}
+.pill{font-size:12px;font-weight:700;background:#fde7a6;color:#5a4300;border-radius:99px;padding:3px 9px;white-space:nowrap;align-self:flex-start}.pill.s-strong,.pill.s-likely{background:#dcefe1;color:#145a2b}.pill.s-weak{background:#eeeae4;color:#4a464e}
 .match{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;margin-top:10px}.match.best{border:2px solid #1d7a3a}
 .mrow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px}.mthumb{width:72px;height:72px;border-radius:4px;background:#26242a;overflow:hidden}.mthumb img{width:100%;height:100%;object-fit:cover}
 .why{display:flex;flex-direction:column;gap:6px;font-size:14px}.why div{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px}.wy{font-weight:700}.wy.ok{color:#1d7a3a}.wy.part{color:#8a5a00}.wy.no{color:var(--muted)}
@@ -467,6 +467,7 @@ async function testDiscogsToken(t){try{const r=await fetch('https://api.discogs.
 const normRun=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const runToks=s=>String(s||'').toUpperCase().split(/[^A-Z0-9]+/).filter(t=>t.length>=2);
 const CTRY={GB:'UK',XE:'EUROPE',XW:'WORLDWIDE',DE:'GERMANY',FR:'FRANCE',JP:'JAPAN',CA:'CANADA',AU:'AUSTRALIA',NL:'NETHERLANDS',IT:'ITALY',ES:'SPAIN'};
+const coKey=s=>String(s||'').toLowerCase().replace(/\s\(\d+\)$/,'').replace(/\b(records?|music|entertainment|inc|ltd|llc|co|corp|corporation|company|group|the)\b/g,'').replace(/[^a-z0-9]/g,'');
 const ctryKey=c=>{const u=String(c||'').trim().toUpperCase();return CTRY[u]||u};
 function runScore(typed,vals){
   const n=normRun(typed);if(!n)return null;let best={s:0,v:''};const tk=runToks(typed);
@@ -495,6 +496,7 @@ async function matchRunout(r,form,progress){
   vers.forEach((v,i)=>{let p=0;const vc=normRun(v.catno);if(fc&&vc){if(vc===fc)p+=3;else if(vc.includes(fc)||fc.includes(vc))p+=2}
     if(fct&&ctryKey(v.country)===fct)p+=1;if(fl&&String(v.label||'').toLowerCase().includes(fl))p+=1;
     if(form.yr){const vy=parseInt(String(v.released||v.year||'').slice(0,4));if(vy){const dy=Math.abs(vy-form.yr);p+=dy===0?4:dy===1?2.5:dy<=3?1:-2}}
+    if(form.co){const c=coKey(form.co);if(c&&coKey(v.label).includes(c))p+=1}
     v._pre=p;v._i=i});
   const pool=vers.slice().sort((a,b)=>b._pre-a._pre||a._i-b._i).slice(0,(form.a||form.b)?15:6);
   const out=[];
@@ -511,9 +513,11 @@ async function matchRunout(r,form,progress){
     if(fc&&normRun(lab.catno)===fc)why.push(['ok','Catalog # matches your label','']);else if(fc)why.push(['no','Catalog # on Discogs is '+(lab.catno||'missing'),'']);
     if(fct&&ctryKey(d.country)===fct)why.push(['ok','Country matches ('+(d.country||'')+')','']);
     if(form.yr){const dy=d.year?Math.abs(d.year-form.yr):null;if(dy===0)why.push(['ok','Printed in '+d.year+', same as your copy','']);else if(dy!==null&&dy<=1)why.push(['part','Released '+d.year+', a year off from '+form.yr,'']);else why.push(['no',d.year?'Released '+d.year+', not '+form.yr:'No release year on Discogs',''])}
+    if(form.co){const c=coKey(form.co);const hits=[...(d.labels||[]).map(l=>({n:l.name,role:'Label'})),...(d.companies||[]).map(x=>({n:x.name,role:x.entity_type_name||''}))].filter(x=>c&&coKey(x.n).includes(c));
+      if(hits.length){sc+=2.5;why.push(['ok',(hits[0].role||'Company')+': '+String(hits[0].n).replace(/\s\(\d+\)$/,'')+', matches what you typed',''])}else why.push(['no','No '+form.co+' listed for this pressing',''])}
     if(r.barcode&&bars.some(b=>normRun(b)===normRun(r.barcode))){sc+=3;why.push(['ok','Barcode matches',''])}
     const best=Math.max(A?A.s:0,B?B.s:0);
-    out.push({id:d.id,master:mid,score:sc,run:best,strength:(A||B)?(best>=0.8?'Strong':best>=0.4?'Partial':'Weak'):(sc>=4?'Partial':'Weak'),why,d,
+    out.push({id:d.id,master:mid,score:sc,run:best,strength:(A||B)?(best>=0.8?'Strong':best>=0.4?'Partial':'Weak'):(sc>=8?'Likely':sc>=4?'Partial':'Weak'),why,d,
       line:[d.country,d.year||(d.released||'').slice(0,4),lab.name].filter(Boolean).join(' · '),
       fmt:(d.formats||[]).map(f=>[f.name].concat(f.descriptions||[]).join(', ')).join(' / '),catno:lab.catno||'',thumb:d.thumb||'',runs});
   }
@@ -539,12 +543,13 @@ function openMatcher(r,opt={}){
     '<label class="f">Side B runout <span class="muted">(optional, helps break ties)</span><input type="text" name="b" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(r.runout_b||'')+'"></label>'+
     '<div class="grid2"><label class="f">Catalog # on label<input type="text" name="catno" value="'+esc(r.catno||'')+'"></label><label class="f">Country<input type="text" name="country" value="'+esc(r.country||'')+'"></label></div>'+
     '<label class="f">Year it was printed <span class="muted">(optional)</span><input type="number" name="yr" inputmode="numeric" min="1940" max="2100" placeholder="Latest © or ℗ year on the label or jacket"><span class="small muted">Reissues often keep the original catalog number, so this tells a 2017 reissue from a 1967 original.</span></label>'+
+    '<label class="f">Distributed or made by <span class="muted">(optional)</span><input type="text" name="co" autocomplete="off" placeholder="e.g. Sony Music, from the small print"><span class="small muted">The company in the small print, when it’s different from the label. Reissues are often distributed by a newer company.</span></label>'+
     '<span class="small muted">Filled in from what you saved. Change them if the label says otherwise.</span>'+
     '<button class="btn primary" '+(noTok?'disabled':'')+'>Find my pressing</button></form><div id="runOut"></div>');
   sh.querySelector('#x').onclick=closeSheet;const bk=sh.querySelector('#back');if(bk)bk.onclick=openPressingList;
   const gs=sh.querySelector('#goSet');if(gs)gs.onclick=openSettings;
   sh.querySelector('#fRun').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
-    const form={a:(fd.get('a')||'').trim().toUpperCase(),b:(fd.get('b')||'').trim().toUpperCase(),catno:(fd.get('catno')||'').trim(),country:(fd.get('country')||'').trim(),yr:parseInt(fd.get('yr'))||null};
+    const form={a:(fd.get('a')||'').trim().toUpperCase(),b:(fd.get('b')||'').trim().toUpperCase(),catno:(fd.get('catno')||'').trim(),country:(fd.get('country')||'').trim(),yr:parseInt(fd.get('yr'))||null,co:(fd.get('co')||'').trim()};
     if(!form.a&&!form.b&&!form.catno){toast('Type a runout or catalog number first.');return}
     if(!navigator.onLine){toast('You’re offline. Try again when you’re back online.');return}
     const outEl=sh.querySelector('#runOut');const btn=e.target.querySelector('button.primary');btn.disabled=true;btn.textContent='Looking on Discogs…';
