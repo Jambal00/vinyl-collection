@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-28 15:05">
+<meta name="vc-version" content="2026-11-29 09:45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -216,7 +216,7 @@ function persist(){LS.set('vc-records',S.records);LS.set('vc-settings',S.setting
 function renderSync(){const el=$('#sync');if(!S.user){el.classList.add('hidden');return}el.classList.remove('hidden');
   if(S.queue.length){el.textContent=S.queue.length+' to sync';el.className='sync pending';el.title='Saved on this phone; will sync when you are back online'}
   else{el.textContent='Saved';el.className='sync';el.title='Saved to your account'}}
-const COLS=['id','status','title','artist','year','country','label','catno','barcode','format','genres','styles','cover_url','cover_alt_url','tracks','source','source_id','release_group_id','pressing_confirmed','any_pressing','gift_pick','condition_media','condition_sleeve','bought_where','price_paid','notes','compilation','created_at','desire','buy_url','discogs_match','discogs_release_id','discogs_master_id'];
+const COLS=['id','status','title','artist','year','country','label','catno','barcode','format','genres','styles','cover_url','cover_alt_url','tracks','source','source_id','release_group_id','pressing_confirmed','any_pressing','gift_pick','condition_media','condition_sleeve','bought_where','price_paid','notes','compilation','created_at','desire','buy_url','shelf_section','discogs_match','discogs_release_id','discogs_master_id'];
 function rowOf(r){const o={};COLS.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});if(o.price_paid==='')o.price_paid=null;return o}
 async function flush(){
   if(!sb||!S.user||!S.queue.length||!navigator.onLine)return;
@@ -370,17 +370,27 @@ async function enrichCovers(){
 
 /* ---------- shelf order ---------- */
 const KEYS={artist:'Artist',genre:'Genre',decade:'Era (decade)',year:'Year',title:'Title',label:'Label'};
-const VARIOUS='Various artists';
+const VARIOUS='Various artists',HOLIDAY='Holiday',COMEDY='Comedy & novelty';
+/* Holiday and comedy records can live in their own sections at the end of the shelf.
+   Automatic from genre, style or title; a record's "Shelf section" setting overrides it. */
+const autoSpecial=r=>{const g=[...(r.genres||[]),...(r.styles||[])].join(' ').toLowerCase(),t=String(r.title||'').toLowerCase();
+  if(/christmas|holiday|xmas|hanukkah|chanukah/.test(g)||/\b(christmas|xmas|holiday|noel|hanukkah|chanukah)\b/.test(t))return 'holiday';
+  if(/comedy|spoken word|non-music|novelty|stand-up/.test(g))return 'comedy';return null};
+const specialKind=r=>r.shelf_section==='main'?null:(r.shelf_section||autoSpecial(r));
+function specialOf(r,rule){const k=specialKind(r);
+  if(k==='holiday'&&rule.holidaySection!==false)return {rank:1,name:HOLIDAY};
+  if(k==='comedy'&&rule.comedySection!==false)return {rank:2,name:COMEDY};
+  if(rule.variousSection&&isVarious(r))return {rank:3,name:VARIOUS};return null}
 /* Only records with no single artist (Various Artists, cast or soundtrack credits) go in their own section.
    A greatest-hits or soundtrack album by one artist shelves under that artist. */
 const isVarious=r=>/^(various( artists)?|v\.?a\.?|soundtrack|original (motion picture )?soundtrack|original (broadway )?cast( recording)?|unknown artist)$/i.test(String(r.artist||'').trim());
 function artistKey(a,rule){let s=String(a||'').trim().toLowerCase();if(rule.ignoreThe)s=s.replace(/^(the|a|an)\s+/,'');return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 const decadeOf=r=>r.year?Math.floor(r.year/10)*10+'s':'Unknown era';
 function sortParts(r,rule){
-  const various=rule.variousSection&&isVarious(r);
-  const parts=[various?1:0];
+  const sp=specialOf(r,rule),various=!!sp;
+  const parts=[sp?sp.rank:0];
   for(const k of rule.order){
-    if(k==='artist')parts.push(various?'':artistKey(r.artist,rule));
+    if(k==='artist')parts.push(sp&&sp.rank===3?'':artistKey(r.artist,rule));
     else if(k==='genre')parts.push(various?'':((r.genres||[])[0]||'zzzz unsorted').toLowerCase());
     else if(k==='decade')parts.push(r.year?String(Math.floor(r.year/10)*10):'9999');
     else if(k==='year')parts.push(r.year?String(r.year):'9999');
@@ -392,7 +402,7 @@ function sortParts(r,rule){
 }
 function cmpParts(a,b){for(let i=0;i<a.length;i++){if(a[i]===b[i])continue;if(typeof a[i]==='number')return a[i]-b[i];return String(a[i]).localeCompare(String(b[i]),undefined,{numeric:true})}return 0}
 function sectionOf(r,rule){
-  if(rule.variousSection&&isVarious(r))return VARIOUS;
+  const sp=specialOf(r,rule);if(sp)return sp.name;
   const k=rule.order[0];
   if(k==='genre')return (r.genres||[])[0]||'Unsorted';
   if(k==='decade')return decadeOf(r);
@@ -408,7 +418,7 @@ function spotOf(id){
   const inSec=list.filter(r=>sectionOf(r,rule)===sec);
   return {pos:i+1,total:list.length,section:sec,secPos:inSec.findIndex(r=>r.id===id)+1,secTotal:inSec.length,before:list[i-1]||null,after:list[i+1]||null};
 }
-function ruleText(rule){return rule.order.map(k=>KEYS[k]).join(' → ')+(rule.ignoreThe?' · ignoring “The”':'')+(rule.variousSection?' · '+VARIOUS.toLowerCase()+' at the end':'')}
+function ruleText(rule){return rule.order.map(k=>KEYS[k]).join(' → ')+(rule.ignoreThe?' · ignoring “The”':'')+(()=>{const x=[];if(rule.holidaySection!==false)x.push('holiday');if(rule.comedySection!==false)x.push('comedy & novelty');if(rule.variousSection)x.push('various artists');return x.length?' · '+x.join(', ')+' at the end':''})()}
 
 /* ---------- small UI helpers ---------- */
 function sleeve(r,size){
@@ -899,6 +909,7 @@ function openSaveForm(rec,opt){
       '<label class="f">Where I bought it<input type="text" name="bought_where" value="'+esc(rec.bought_where||'')+'" placeholder="Store, website, gift…"></label><label class="f">What I paid ($)<input type="number" step="0.01" inputmode="decimal" name="price_paid" value="'+esc(rec.price_paid??'')+'"></label></div>'
       :'<div class="grid2"><label class="f">Desire (1–10)<select name="desire"><option value="">—</option>'+[10,9,8,7,6,5,4,3,2,1].map(n=>'<option'+(n===rec.desire?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="f">Buy link<input type="url" name="buy_url" inputmode="url" placeholder="https://…" value="'+esc(rec.buy_url||'')+'"></label></div><label class="chk"><input type="checkbox" name="any_pressing"'+(rec.any_pressing?' checked':'')+'>Any pressing is fine</label>')+
     '<label class="chk"><input type="checkbox" name="compilation"'+(rec.compilation?' checked':'')+'>Soundtrack or compilation</label>'+
+    '<label class="f">Shelf section<select name="shelf_section">'+[['','Automatic'+(autoSpecial(rec)?' ('+(autoSpecial(rec)==='holiday'?HOLIDAY:COMEDY)+')':' (with the artist)')],['main','With the artist'],['holiday',HOLIDAY],['comedy',COMEDY]].map(o=>'<option value="'+o[0]+'"'+((rec.shelf_section||'')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>'+
     '<label class="f">Notes<textarea name="notes" placeholder="Anything worth remembering">'+esc(rec.notes||'')+'</textarea></label>'+
     '<button class="btn primary block">'+(opt.editing?'Save changes':owned?'Save to my collection':'Save to my wishlist')+'</button></form>');
   sh.querySelector('#x').onclick=closeSheet;
@@ -909,7 +920,7 @@ function openSaveForm(rec,opt){
     if(fd.has('genre')){const g=cap(fd.get('genre').trim());r.genres=g?[g,...(r.genres||[]).filter(x=>x!==g)].slice(0,4):(manual||opt.editing?(r.genres||[]).slice(1):r.genres||[])}
     ['condition_media','condition_sleeve','bought_where','notes'].forEach(k=>{if(fd.has(k))r[k]=fd.get(k).trim()||null});
     if(fd.has('price_paid')){const p=fd.get('price_paid');r.price_paid=p===''?null:Math.round(parseFloat(p)*100)/100}
-    r.compilation=fd.has('compilation');if(!owned){r.any_pressing=fd.has('any_pressing');r.desire=parseInt(fd.get('desire'))||null;const u=(fd.get('buy_url')||'').trim();r.buy_url=/^https:\/\//.test(u)?u:null}
+    r.compilation=fd.has('compilation');r.shelf_section=fd.get('shelf_section')||null;if(!owned){r.any_pressing=fd.has('any_pressing');r.desire=parseInt(fd.get('desire'))||null;const u=(fd.get('buy_url')||'').trim();r.buy_url=/^https:\/\//.test(u)?u:null}
     r.genres=r.genres||[];r.styles=r.styles||[];r.tracks=r.tracks||[];
     saveRecord(r);closeSheet();
     if(r.status==='owned'){const s=spotOf(r.id);toast('<b>Saved.</b> '+(s?'Shelf spot #'+s.pos+' in '+esc(s.section)+(s.before&&s.after?', between '+esc(s.before.artist)+' and '+esc(s.after.artist):s.before?', after '+esc(s.before.artist):s.after?', before '+esc(s.after.artist):''):''),7000);if(!opt.editing){S.focusId=r.id;}}
@@ -959,11 +970,13 @@ function openShelfRule(){
     '<form id="fRule" class="stack"><span class="eyebrow">Or build your own</span>'+ord.map((k,i)=>'<div class="ruleRow"><span>'+(i+1)+'</span><select name="k'+i+'" aria-label="Sort level '+(i+1)+'">'+opts(k)+'</select></div>').join('')+
     '<label class="chk"><input type="checkbox" name="ignoreThe"'+(rule.ignoreThe?' checked':'')+'>Ignore “The”, “A” and “An” (The Beatles goes under B)</label>'+
     '<label class="chk"><input type="checkbox" name="variousSection"'+(rule.variousSection?' checked':'')+'>Various-artists records get their own section at the end (greatest hits by one artist stay with that artist)</label>'+
+    '<label class="chk"><input type="checkbox" name="holidaySection"'+(rule.holidaySection!==false?' checked':'')+'>Holiday records get their own section at the end</label>'+
+    '<label class="chk"><input type="checkbox" name="comedySection"'+(rule.comedySection!==false?' checked':'')+'>Comedy and novelty records get their own section at the end</label>'+
     '<button class="btn primary block">Save my shelf order</button></form>');
   sh.querySelector('#x').onclick=closeSheet;
   sh.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{PRE[+b.dataset.p][1].forEach((k,i)=>sh.querySelector('[name=k'+i+']').value=k);for(let i=PRE[+b.dataset.p][1].length;i<3;i++)sh.querySelector('[name=k'+i+']').value=''});
   sh.querySelector('#fRule').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const order=[0,1,2].map(i=>fd.get('k'+i)).filter(Boolean).filter((k,i,a)=>a.indexOf(k)===i);if(!order.length)order.push('artist');
-    S.settings.shelf_rule={order,ignoreThe:fd.has('ignoreThe'),variousSection:fd.has('variousSection')};saveSettings();closeSheet();render();toast('Shelf order saved: '+esc(ruleText(S.settings.shelf_rule)))};
+    S.settings.shelf_rule={order,ignoreThe:fd.has('ignoreThe'),variousSection:fd.has('variousSection'),holidaySection:fd.has('holidaySection'),comedySection:fd.has('comedySection')};saveSettings();closeSheet();render();toast('Shelf order saved: '+esc(ruleText(S.settings.shelf_rule)))};
 }
 
 /* check a record (in the store; works offline) */
