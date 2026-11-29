@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 14:45">
+<meta name="vc-version" content="2026-11-29 14:55">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -899,7 +899,7 @@ function spotHTML(id){const s=spotOf(id);if(!s)return '';
     (s.before&&s.after?'Between <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b> and <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':s.before?'After <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b>, at the end':s.after?'First, before <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':'The only record on the shelf')+'</span></div>'}
 function openRecord(id){
   const r=S.records.find(x=>x.id===id);if(!r)return;
-  const showVal=S.tab==='value'||r.status==='wanted'||S.revealVal===r.id;S.revealVal=null;
+  const showVal=true;S.revealVal=null; // value is part of every record's details (Nov 29: Look up value button removed)
   const link=safeUrl(sourceLink(r));
   const sh=openSheet('<div class="sheet-head"><div style="flex:1"><span class="eyebrow">'+(r.status==='owned'?'In my collection':'On my wishlist'+(r.any_pressing?' · any pressing':''))+'</span><h2>'+esc(r.title)+'</h2><p class="muted">'+esc(r.artist)+'</p></div><button class="linkbtn" id="editTop" aria-label="Edit details" style="align-self:flex-start;min-height:44px">Edit</button><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
     (r.status==='wanted'&&S.claimed.includes(r.id)?'<div class="notice info"><b>🎁 Someone in the family is getting you this.</b> Best not to buy it yourself.</div>':'')+(!r.cover_url?'<div class="notice info">No cover yet. <button class="btn small" id="findCover" style="margin-left:6px">Find the cover</button></div>':'')+(r.status==='owned'&&r.pressing_confirmed===false&&!r.not_on_discogs?'<div class="notice warn"><b>Pressing not confirmed.</b> Saved with a best guess. <div class="row" style="margin-top:8px"><button class="btn small dark" id="mbr">Match by runout</button><button class="btn small" id="fixP">Pick from the list</button></div></div>':'')+
