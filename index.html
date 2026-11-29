@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 11:25">
+<meta name="vc-version" content="2026-11-29 11:35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -489,10 +489,13 @@ async function matchRunout(r,form,progress){
   let vers=[];
   for(let page=1;page<=3;page++){const j=await dgSlow('masters/'+mid+'/versions?format=Vinyl&per_page=100&page='+page);if(!j||!j.versions)break;vers=vers.concat(j.versions);if(!j.pagination||page>=j.pagination.pages)break}
   if(!vers.length){const j=await dgSlow('masters/'+mid+'/versions?per_page=100');vers=(j&&j.versions)||[]}
+  if(form.yr){for(const y of [form.yr,form.yr-1,form.yr+1]){try{const j=await dgSlow('masters/'+mid+'/versions?format=Vinyl&released='+y+'&per_page=100');((j&&j.versions)||[]).forEach(v=>{if(!vers.some(x=>x.id===v.id))vers.push(v)})}catch(e){if(/token/i.test(e.message))throw e}}}
   if(!vers.length)return {err:'versions',master:mid};
   const fc=normRun(form.catno),fct=ctryKey(form.country),fl=String(r.label||'').toLowerCase().replace(/ records?$/,'');
   vers.forEach((v,i)=>{let p=0;const vc=normRun(v.catno);if(fc&&vc){if(vc===fc)p+=3;else if(vc.includes(fc)||fc.includes(vc))p+=2}
-    if(fct&&ctryKey(v.country)===fct)p+=1;if(fl&&String(v.label||'').toLowerCase().includes(fl))p+=1;v._pre=p;v._i=i});
+    if(fct&&ctryKey(v.country)===fct)p+=1;if(fl&&String(v.label||'').toLowerCase().includes(fl))p+=1;
+    if(form.yr){const vy=parseInt(String(v.released||v.year||'').slice(0,4));if(vy){const dy=Math.abs(vy-form.yr);p+=dy===0?4:dy===1?2.5:dy<=3?1:-2}}
+    v._pre=p;v._i=i});
   const pool=vers.slice().sort((a,b)=>b._pre-a._pre||a._i-b._i).slice(0,(form.a||form.b)?15:6);
   const out=[];
   for(let i=0;i<pool.length;i++){progress&&progress(i+1,pool.length,vers.length);
@@ -507,6 +510,7 @@ async function matchRunout(r,form,progress){
     if(B){sc+=B.s*5;why.push(B.s>=0.8?['ok','Side B runout matches',B.v]:B.s>=0.4?['part','Side B runout is close to',B.v]:['no','Side B runout doesn’t match',''])}
     if(fc&&normRun(lab.catno)===fc)why.push(['ok','Catalog # matches your label','']);else if(fc)why.push(['no','Catalog # on Discogs is '+(lab.catno||'missing'),'']);
     if(fct&&ctryKey(d.country)===fct)why.push(['ok','Country matches ('+(d.country||'')+')','']);
+    if(form.yr){const dy=d.year?Math.abs(d.year-form.yr):null;if(dy===0)why.push(['ok','Printed in '+d.year+', same as your copy','']);else if(dy!==null&&dy<=1)why.push(['part','Released '+d.year+', a year off from '+form.yr,'']);else why.push(['no',d.year?'Released '+d.year+', not '+form.yr:'No release year on Discogs',''])}
     if(r.barcode&&bars.some(b=>normRun(b)===normRun(r.barcode))){sc+=3;why.push(['ok','Barcode matches',''])}
     const best=Math.max(A?A.s:0,B?B.s:0);
     out.push({id:d.id,master:mid,score:sc,run:best,strength:(A||B)?(best>=0.8?'Strong':best>=0.4?'Partial':'Weak'):(sc>=4?'Partial':'Weak'),why,d,
@@ -534,12 +538,13 @@ function openMatcher(r,opt={}){
     '<label class="f">Side A runout<input type="text" name="a" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(r.runout_a||'')+'" placeholder="e.g. what’s etched on side A"><span class="small muted">Type what you can read. Partial is fine; skip symbols and scribbles.</span></label>'+
     '<label class="f">Side B runout <span class="muted">(optional, helps break ties)</span><input type="text" name="b" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(r.runout_b||'')+'"></label>'+
     '<div class="grid2"><label class="f">Catalog # on label<input type="text" name="catno" value="'+esc(r.catno||'')+'"></label><label class="f">Country<input type="text" name="country" value="'+esc(r.country||'')+'"></label></div>'+
+    '<label class="f">Year it was printed <span class="muted">(optional)</span><input type="number" name="yr" inputmode="numeric" min="1940" max="2100" placeholder="Latest © or ℗ year on the label or jacket"><span class="small muted">Reissues often keep the original catalog number, so this tells a 2017 reissue from a 1967 original.</span></label>'+
     '<span class="small muted">Filled in from what you saved. Change them if the label says otherwise.</span>'+
     '<button class="btn primary" '+(noTok?'disabled':'')+'>Find my pressing</button></form><div id="runOut"></div>');
   sh.querySelector('#x').onclick=closeSheet;const bk=sh.querySelector('#back');if(bk)bk.onclick=openPressingList;
   const gs=sh.querySelector('#goSet');if(gs)gs.onclick=openSettings;
   sh.querySelector('#fRun').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
-    const form={a:(fd.get('a')||'').trim().toUpperCase(),b:(fd.get('b')||'').trim().toUpperCase(),catno:(fd.get('catno')||'').trim(),country:(fd.get('country')||'').trim()};
+    const form={a:(fd.get('a')||'').trim().toUpperCase(),b:(fd.get('b')||'').trim().toUpperCase(),catno:(fd.get('catno')||'').trim(),country:(fd.get('country')||'').trim(),yr:parseInt(fd.get('yr'))||null};
     if(!form.a&&!form.b&&!form.catno){toast('Type a runout or catalog number first.');return}
     if(!navigator.onLine){toast('You’re offline. Try again when you’re back online.');return}
     const outEl=sh.querySelector('#runOut');const btn=e.target.querySelector('button.primary');btn.disabled=true;btn.textContent='Looking on Discogs…';
