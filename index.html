@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-29 14:05">
+<meta name="vc-version" content="2026-11-29 14:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -451,6 +451,14 @@ function valueSummary(){const owned=S.records.filter(r=>r.status==='owned'),val=
   return {owned:owned.length,valued:val.length,total:val.reduce((t,r)=>t+Number(r.value_amount),0),paid:owned.reduce((t,r)=>t+(r.price_paid!=null&&r.price_paid!==''?Number(r.price_paid):0),0),last:dates[dates.length-1]||null,checked:dates.length}}
 function valueTrend(r){if(r.value_prev==null||r.value_amount==null)return '';const d=Number(r.value_amount)-Number(r.value_prev);if(Math.abs(d)<0.5)return '';return ' <span class="'+(d>0?'up':'down')+'">'+(d>0?'▲ ':'▼ ')+money(Math.abs(d))+'</span>'}
 function discogsUrl(r){return r.discogs_release_id&&r.discogs_match==='release'?'https://www.discogs.com/release/'+r.discogs_release_id:r.discogs_master_id?'https://www.discogs.com/master/'+r.discogs_master_id:r.discogs_release_id?'https://www.discogs.com/release/'+r.discogs_release_id:''}
+/* The Discogs Marketplace page listing the copies the price came from: any pressing (master) or this pressing (release). */
+function sellUrl(r){
+  const anyP=r.discogs_match==='master'||/any pressing/.test(r.value_basis||'')||(r.status==='wanted'&&r.any_pressing);
+  if(anyP&&r.discogs_master_id)return 'https://www.discogs.com/sell/list?master_id='+encodeURIComponent(r.discogs_master_id)+'&format=Vinyl';
+  if(r.discogs_release_id)return 'https://www.discogs.com/sell/release/'+encodeURIComponent(r.discogs_release_id);
+  if(r.discogs_master_id)return 'https://www.discogs.com/sell/list?master_id='+encodeURIComponent(r.discogs_master_id)+'&format=Vinyl';
+  return '';
+}
 function valueHTML(r){
   if(!r.value_checked_at)return '';
   if(r.not_on_discogs)return '<dt>Value</dt><dd class="muted">Not on Discogs · not priced</dd>';
@@ -459,7 +467,9 @@ function valueHTML(r){
   const main=r.value_amount!=null?(owned?'<b>'+money(r.value_amount)+'</b>':'From <b>'+money(r.value_amount)+'</b>')+valueTrend(r):'<span class="muted">None for sale right now</span>';
   const bits=[esc(r.value_basis||'')];if(r.value_for_sale!=null)bits.push(r.value_for_sale+' for sale');bits.push('checked '+shortDate(r.value_checked_at));
   const u=discogsUrl(r);
-  return '<dt>'+(owned?'Value':'Price')+'</dt><dd>'+main+'<div class="small muted">'+bits.join(' · ')+(u?' · <a href="'+esc(u)+'" target="_blank" rel="noopener">Discogs ↗</a>':'')+'</div></dd>';
+  const su=r.value_for_sale?sellUrl(r):'';
+  return '<dt>'+(owned?'Value':'Price')+'</dt><dd>'+main+'<div class="small muted">'+bits.join(' · ')+(u?' · <a href="'+esc(u)+'" target="_blank" rel="noopener">Discogs ↗</a>':'')+'</div>'+
+    (su?'<a class="btn small" style="margin-top:8px;display:inline-flex" href="'+esc(su)+'" target="_blank" rel="noopener">'+(owned?'See the '+r.value_for_sale+' for sale on Discogs ↗':'Shop the '+r.value_for_sale+' for sale on Discogs ↗')+'</a>':'')+'</dd>';
 }
 async function testDiscogsToken(t){try{const r=await fetch('https://api.discogs.com/oauth/identity?token='+encodeURIComponent(t));if(r.status===401||r.status===403)return {ok:false,reason:'bad'};if(!r.ok)return {ok:false,reason:'net'};const j=await r.json();return {ok:true,user:j.username||''}}catch(e){return {ok:false,reason:'net'}}}
 /* ---------- runout matcher ----------
