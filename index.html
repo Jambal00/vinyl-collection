@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 16:00">
+<meta name="vc-version" content="2026-12-06 16:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -861,13 +861,13 @@ function renderCrate(){
     '<div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('crate')+'</div>'+
     '<div class="sortline"><span class="small muted">'+list.length+(list.length!==owned.length?' of '+owned.length:'')+' records · <b>'+esc([{artist:'Artist',year:'Year',recent:'Recently added',shelf:'Shelf order'}[f.sort]||'Artist',f.genre,f.decade].filter(Boolean).join(' · '))+'</b></span><button class="linkbtn" id="crShuf">Pick one for me</button></div>'+
     (list.length?'<div class="crate" id="crate" tabindex="0" role="listbox" aria-label="Records, swipe to flip through"><div class="cr-stage" id="crStage"></div></div>'+
-    '<div class="cr-cap" aria-live="polite"><b id="crArtist"></b><span id="crTitle"></span><small class="muted"><span id="crCount"></span> · <button class="linkbtn" id="crFlip">See the back ↻</button></small></div>'+
+    '<div class="cr-cap" aria-live="polite"><b id="crArtist"></b><span id="crTitle"></span><small class="muted"><span id="crCount"></span></small></div>'+
     '<div class="cr-az" id="crAZ" aria-label="Jump to letter">'+letters.map(x=>'<button data-i="'+x.i+'">'+x.L+'</button>').join('')+'</div>':'<p class="muted">Nothing matches those filters.</p>')+
     '</div>';
   bindCollSeg();const cx=$('#crX');if(cx)cx.onclick=()=>setTab('collection');
   $('#crShuf').onclick=()=>{if(!CR.list.length)return;let n=CR.pos;if(CR.list.length>1)while(n===CR.pos)n=Math.floor(Math.random()*CR.list.length);crateGo(n,true)};
   if(!list.length)return;
-  CR.els=new Map();CR.fi=-1;CR.fdeg=0;const stage=$('#crStage');stage.innerHTML='';$('#crFlip').onclick=()=>crToggle(1);
+  CR.els=new Map();CR.fi=-1;CR.fdeg=0;const stage=$('#crStage');stage.innerHTML='';
   const crate=$('#crate');CR.land=matchMedia('(orientation: landscape)').matches&&innerWidth>innerHeight;crate.classList.toggle('land',CR.land);
   // drag
   let st=null;
@@ -1097,10 +1097,10 @@ function openBackPicker(r){
 }
 function flipHTML(r){
   return '<div class="flip" id="flip"><div class="flip-in"><div class="flip-face">'+sleeve(r,'lg')+'</div><div class="flip-face flip-back" aria-hidden="true"><div class="sleeve"></div></div></div></div>'+
-    '<div class="flip-bar"><button class="linkbtn hidden" id="flipBtn">See the back ↻</button><span class="small muted" id="flipNote"></span></div>'+(r.status==='owned'&&(r.discogs_release_id||r.source_id)?'<div class="flip-bar"><button class="linkbtn small" id="bpOpen">'+(r.back_checked_at&&!r.back_url?'Pick the back from photos':'Not the back? Pick another')+'</button></div>':'');
+    '<div class="flip-bar"><span class="small muted" id="flipNote"></span></div>'+(r.status==='owned'&&(r.discogs_release_id||r.source_id)?'<div class="flip-bar"><button class="linkbtn small" id="bpOpen">'+(r.back_checked_at&&!r.back_url?'Pick the back from photos':'Not the back? Pick another')+'</button></div>':'');
 }
 function bindFlip(sh,r){
-  const flip=sh.querySelector('#flip'),btn=sh.querySelector('#flipBtn'),note=sh.querySelector('#flipNote');if(!flip)return;
+  const flip=sh.querySelector('#flip'),btn=document.createElement('button'),note=sh.querySelector('#flipNote');if(!flip)return;
   const inner=flip.querySelector('.flip-in');let has=false,full='',src='',deg=0;
   const setDeg=(d,anim)=>{deg=d;inner.style.transition=anim?'':'none';inner.style.transform='rotateY('+d+'deg)';
     const on=Math.round(d/180)%2!==0;flip.classList.toggle('on',on);flip.querySelector('.flip-back').setAttribute('aria-hidden',on?'false':'true');
@@ -1123,7 +1123,7 @@ function bindFlip(sh,r){
   findBack(r).then(b=>{if(!flip.isConnected)return;note.textContent='';
     if(!b.u){note.textContent='No back cover found';const bp=sh.querySelector('#bpOpen');if(bp)bp.textContent='Pick the back from photos';return}
     const img=new Image();img.alt='Back cover of '+r.title;img.decoding='async';img.draggable=false;
-    img.onload=()=>{has=true;full=b.full;src=b.src;flip.querySelector('.flip-back .sleeve').appendChild(img);btn.classList.remove('hidden');flip.classList.add('can');note.textContent='Swipe the cover to flip it'};
+    img.onload=()=>{has=true;full=b.full;src=b.src;flip.querySelector('.flip-back .sleeve').appendChild(img);btn.classList.remove('hidden');flip.classList.add('can')};
     img.onerror=()=>{note.textContent='No back cover found'};img.src=b.u});
 }
 function openRecord(id){
