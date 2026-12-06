@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 15:00">
+<meta name="vc-version" content="2026-12-06 15:10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -761,8 +761,9 @@ async function decodePhoto(file){
 function scannerHTML(id){return '<div class="scanbox"><video id="'+id+'" muted playsinline></video><div class="aim"></div></div><p class="small muted">Hold the barcode inside the frame. If the camera won’t focus, take a photo instead.</p>'}
 
 /* ---------- views ---------- */
-function setTab(t){S.tab=t;LS.set('vc-tab',t);render();$('#scroller').scrollTop=0}
-document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+const COLLV=['collection','crate','shelf'];
+function setTab(t){S.tab=t;LS.set('vc-tab',t);if(COLLV.includes(t))LS.set('vc-coll-view',t);render();$('#scroller').scrollTop=0}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{let t=b.dataset.tab;if(t==='collection'){const v=LS.get('vc-coll-view','collection');t=COLLV.includes(S.tab)?S.tab:(COLLV.includes(v)?v:'collection')}setTab(t)}));
 $('#btnSettings').addEventListener('click',()=>{if(S.user)openSettings()});
 function render(){
   if(GIFT_TOKEN){renderGift();return}
