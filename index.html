@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 14:20">
+<meta name="vc-version" content="2026-12-06 14:40">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -177,7 +177,15 @@ details.help ol{margin:8px 0 4px;padding-left:20px;display:flex;flex-direction:c
 .sheet-head{display:flex;align-items:start;gap:10px}
 .sheet-head h2{flex:1}
 .detail{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:560px){.detail{grid-template-columns:1fr}.detail .sleeve{max-width:300px;width:100%;margin:0 auto}}
+@media(max-width:560px){.detail{grid-template-columns:1fr}.detail .sleeve{max-width:300px;width:100%;margin:0 auto}
+.flip{perspective:1200px;max-width:300px;margin:0 auto}.flip.can{cursor:pointer}
+.flip-in{position:relative;transition:transform .6s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip-back{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip-back .sleeve{height:100%;background:var(--surface)}.flip-back img{width:100%;height:100%;object-fit:contain;display:block}
+.flip-bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:30px;margin-top:6px}
+@media (prefers-reduced-motion: reduce){.flip-in{transition:none}}}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
 .kv dt{color:var(--muted);font-weight:600}
 .kv dd{margin:0}
@@ -1016,6 +1024,38 @@ function tracklistHTML(tracks,r){
 function spotHTML(id){const s=spotOf(id);if(!s)return '';
   return '<div class="spot"><span class="eyebrow" style="color:#ffffffaa">On the shelf</span><span class="big">#'+s.pos+' of '+s.total+'</span><span>'+esc(s.section)+' · '+s.secPos+' of '+s.secTotal+' in this section</span><span class="between">'+
     (s.before&&s.after?'Between <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b> and <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':s.before?'After <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b>, at the end':s.after?'First, before <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':'The only record on the shelf')+'</span></div>'}
+/* ---------- Back cover: Cover Art Archive first, then Discogs ---------- */
+const BACKS=LS.get('vc-backs-v1',{});
+const https_=u=>String(u||'').replace(/^http:/,'https:');
+async function findBack(r){
+  const c=BACKS[r.id];if(c&&Date.now()-c.t<30*864e5&&(c.u||c.k===backKey(r)))return c;
+  let out={u:'',full:'',src:''},ok=false;
+  const mb=(String(r.cover_url||'').match(/coverartarchive\.org\/release\/([0-9a-f-]{36})/)||[])[1]||(r.source==='mb'&&/^[0-9a-f-]{36}$/.test(r.source_id||'')?r.source_id:null);
+  if(mb){try{const res=await fetch('https://coverartarchive.org/release/'+mb+'/');ok=true;if(res.ok){const j=await res.json();const im=(j.images||[]).find(i=>i.back||(i.types||[]).includes('Back'));if(im)out={u:https_(im.thumbnails&&(im.thumbnails['500']||im.thumbnails.large)||im.image),full:https_(im.image),src:'Cover Art Archive'}}}catch(e){}}
+  const dgid=r.discogs_release_id||(r.source==='discogs'?r.source_id:null);
+  if(!out.u&&dgid&&S.settings.discogs_token){try{const j=await dgSlow('releases/'+dgid);ok=true;const im=(j&&j.images||[]).find(i=>i.type==='secondary');if(im)out={u:im.uri||im.resource_url,full:im.uri||im.resource_url,src:'Discogs'}}catch(e){}}
+  if(ok||out.u){BACKS[r.id]={...out,t:Date.now(),k:backKey(r)};LS.set('vc-backs-v1',BACKS)}
+  return out;
+}
+const backKey=r=>[r.cover_url,r.discogs_release_id,r.source_id].join('|');
+function flipHTML(r){
+  return '<div class="flip" id="flip"><div class="flip-in"><div class="flip-face">'+sleeve(r,'lg')+'</div><div class="flip-face flip-back" aria-hidden="true"><div class="sleeve"></div></div></div></div>'+
+    '<div class="flip-bar"><button class="linkbtn hidden" id="flipBtn">See the back ↻</button><span class="small muted" id="flipNote"></span></div>';
+}
+function bindFlip(sh,r){
+  const flip=sh.querySelector('#flip'),btn=sh.querySelector('#flipBtn'),note=sh.querySelector('#flipNote');if(!flip)return;
+  let has=false,full='',src='';
+  const toggle=()=>{if(!has)return;const on=flip.classList.toggle('on');flip.querySelector('.flip-back').setAttribute('aria-hidden',on?'false':'true');
+    btn.textContent=on?'See the front ↻':'See the back ↻';note.innerHTML=on?'From '+esc(src)+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):''};
+  flip.onclick=e=>{if(e.target.closest('a,button'))return;toggle()};btn.onclick=toggle;
+  if(!r.cover_url&&!r.discogs_release_id&&!r.source_id)return;
+  note.textContent='Looking for the back…';
+  findBack(r).then(b=>{if(!flip.isConnected)return;note.textContent='';
+    if(!b.u){note.textContent='No back cover found';return}
+    const img=new Image();img.alt='Back cover of '+r.title;img.decoding='async';
+    img.onload=()=>{has=true;full=b.full;src=b.src;flip.querySelector('.flip-back .sleeve').appendChild(img);btn.classList.remove('hidden');flip.classList.add('can')};
+    img.onerror=()=>{note.textContent='No back cover found'};img.src=b.u});
+}
 function openRecord(id){
   const r=S.records.find(x=>x.id===id);if(!r)return;
   const showVal=true;S.revealVal=null; // value is part of every record's details (Nov 29: Look up value button removed)
@@ -1023,14 +1063,14 @@ function openRecord(id){
   const sh=openSheet('<div class="sheet-head"><div style="flex:1"><span class="eyebrow">'+(r.status==='owned'?'In my collection':'On my wishlist'+(r.any_pressing?' · any pressing':''))+'</span><h2>'+esc(r.title)+'</h2><p class="muted">'+esc(r.artist)+'</p></div><button class="linkbtn" id="editTop" aria-label="Edit details" style="align-self:flex-start;min-height:44px">Edit</button><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
     (r.status==='wanted'&&S.claimed.includes(r.id)?'<div class="notice info"><b>🎁 Someone in the family is getting you this.</b> Best not to buy it yourself.</div>':'')+(!r.cover_url?'<div class="notice info">No cover yet. <button class="btn small" id="findCover" style="margin-left:6px">Find the cover</button></div>':'')+(r.status==='owned'&&r.pressing_confirmed===false&&!r.not_on_discogs?'<div class="notice warn"><b>Pressing not confirmed.</b> Saved with a best guess. <div class="row" style="margin-top:8px"><button class="btn small dark" id="mbr">Match by runout</button><button class="btn small" id="fixP">Pick from the list</button></div></div>':'')+
     (r.status==='owned'&&r.not_on_discogs?'<div class="notice info"><b>Not on Discogs.</b> This pressing isn’t listed there yet, so it isn’t priced. <div class="row" style="margin-top:8px"><button class="btn small" id="mbr">Match again</button><button class="btn small" id="dgAdd">Add it to Discogs</button></div></div>':'')+
-    '<div class="detail">'+sleeve(r,'lg')+'<div class="stack">'+(r.status==='owned'?spotHTML(r.id):'')+
+    '<div class="detail"><div>'+flipHTML(r)+'</div><div class="stack">'+(r.status==='owned'?spotHTML(r.id):'')+
     '<dl class="kv">'+facts(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+((r.genres||[]).length?'<dt>Genre</dt><dd>'+esc([...(r.genres||[]),...(r.styles||[])].join(', '))+'</dd>':'')+
     (r.runout_a||r.runout_b?'<dt>Runout</dt><dd class="mono">'+esc([r.runout_a?'A: '+r.runout_a:'',r.runout_b?'B: '+r.runout_b:''].filter(Boolean).join(' · '))+'</dd>':'')+(r.condition_media||r.condition_sleeve?'<dt>Condition</dt><dd>Record '+esc(r.condition_media||'—')+' · Sleeve '+esc(r.condition_sleeve||'—')+'</dd>':'')+(r.bought_where?'<dt>Bought</dt><dd>'+esc(r.bought_where)+(r.price_paid!=null&&r.price_paid!==''?' · $'+esc(Number(r.price_paid).toFixed(2)):'')+'</dd>':'')+
     (showVal?valueHTML(r):'')+(r.notes?'<dt>Notes</dt><dd>'+esc(r.notes)+'</dd>':'')+(r.status==='wanted'&&r.desire?'<dt>Desire</dt><dd>'+esc(r.desire)+' of 10</dd>':'')+'</dl>'+(r.status==='wanted'&&safeUrl(r.buy_url)?'<a class="btn small" style="align-self:flex-start" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy it ↗</a>':'')+
     (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(r.status==='owned'&&r.pressing_confirmed!==false&&!r.not_on_discogs?'<button class="btn small ghost" id="mbr2" style="align-self:flex-start;padding-left:0">Wrong pressing? Match by runout</button>':'')+(r.cover_url?'<button class="btn small ghost" id="findCover2" style="align-self:flex-start;padding-left:0">Wrong or missing cover? Find the cover</button>':'')+(!showVal&&r.status==='owned'?'<button class="btn small" id="valShow" data-vbtn style="align-self:flex-start">Look up value</button>':'')+(S.settings.discogs_token&&showVal&&(r.status!=='owned'||S.tab==='value')?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
     '</div></div><h3>Tracklist</h3><div id="trkList">'+tracklistHTML(r.tracks,r)+'</div><div id="storyAbout" data-rid="'+esc(r.id)+'">'+aboutHTML(r)+'</div><div id="storyCredits">'+creditsHTML(r)+'</div>'+
     '<div class="row">'+(r.status==='wanted'?'<button class="btn primary" id="got">I got it</button>':'<button class="btn" id="shelfGo">Show on shelf</button>')+'<button class="btn" id="edit">Edit details</button><button class="btn ghost" id="del" style="color:var(--accent-ink)">Remove</button></div>');
-  sh.querySelector('#x').onclick=closeSheet;bindStory(sh,r);loadStory(r);
+  sh.querySelector('#x').onclick=closeSheet;bindStory(sh,r);loadStory(r);bindFlip(sh,r);
   sh.querySelector('#editTop').onclick=()=>openSaveForm(r,{editing:true});
   sh.querySelector('#edit').onclick=()=>openSaveForm(r,{editing:true});
   sh.querySelector('#del').onclick=()=>confirmSheet('Remove “'+r.title+'”?','It comes off your '+(r.status==='owned'?'collection':'wishlist')+'. You can add it again later.','Remove',()=>{deleteRecord(r.id);closeSheet();render();toast('Removed '+esc(r.title))});
