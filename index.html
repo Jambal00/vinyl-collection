@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 15:10">
+<meta name="vc-version" content="2026-12-06 15:30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -101,10 +101,10 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .cr-x{position:absolute;top:8px;right:10px;z-index:2}
 .cr-stage{position:absolute;left:50%;bottom:8%;width:min(68vw,300px);aspect-ratio:1;transform:translateX(-50%);transform-style:preserve-3d}
 .crate.land .cr-stage{bottom:auto;top:50%;width:min(52vh,230px);transform:translate(-50%,-50%)}
-.cr-rec{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d;will-change:transform;cursor:grab}
-.cr-card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
-.cr-face{position:absolute;inset:0;border-radius:3px;background:#26242a;box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 10px 24px rgba(0,0,0,.28);overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.cr-bk{transform:rotateY(180deg)}.crate.land .cr-bk{transform:rotateX(180deg)}
+.cr-rec{position:absolute;inset:0;transform-origin:50% 100%;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;will-change:transform;cursor:grab}
+.cr-card{position:absolute;inset:0;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.cr-face{position:absolute;inset:0;border-radius:3px;background:#26242a;box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 10px 24px rgba(0,0,0,.28);overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(0deg) translateZ(1px)}
+.cr-bk{transform:rotateY(180deg) translateZ(1px)}.crate.land .cr-bk{transform:rotateX(180deg) translateZ(1px)}
 .cr-bk .cr-ph{justify-content:center;align-items:center;text-align:center}
 @media (prefers-reduced-motion: reduce){.cr-card{transition:none}}
 .crate.land .cr-rec{transform-origin:50% 50%}
@@ -184,11 +184,12 @@ details.help ol{margin:8px 0 4px;padding-left:20px;display:flex;flex-direction:c
 .detail{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:560px){.detail{grid-template-columns:1fr}.detail .sleeve{max-width:300px;width:100%;margin:0 auto}
 .flip{perspective:1200px;max-width:300px;margin:0 auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}.flip img{pointer-events:none}.flip.can{cursor:pointer}
-.flip-in{position:relative;transition:transform .6s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.flip-in{position:relative;transition:transform .6s cubic-bezier(.3,.7,.2,1);-webkit-transform-style:preserve-3d;transform-style:preserve-3d}
 .flip.on .flip-in{transform:rotateY(180deg)}
-.flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.flip-back{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(0deg) translateZ(1px)}
+.flip-back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(1px)}
 .flip-back .sleeve{height:100%;background:var(--surface)}.flip-back img{width:100%;height:100%;object-fit:contain;display:block}
+.bp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}.bp{display:flex;flex-direction:column;gap:4px;padding:0;border:2px solid transparent;border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer}.bp img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--deck)}.bp span{font-size:11px;color:var(--muted);min-height:14px}.bp.on{border-color:var(--accent)}.bp.frontish img{opacity:.55}
 .flip-bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:30px;margin-top:6px}
 @media (prefers-reduced-motion: reduce){.flip-in{transition:none}}}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
@@ -267,7 +268,7 @@ function persist(){LS.set('vc-records',S.records);LS.set('vc-settings',S.setting
 function renderSync(){const el=$('#sync');if(!S.user){el.classList.add('hidden');return}el.classList.remove('hidden');
   if(S.queue.length){el.textContent=S.queue.length+' to sync';el.className='sync pending';el.title='Saved on this phone; will sync when you are back online'}
   else{el.textContent='Saved';el.className='sync';el.title='Saved to your account'}}
-const COLS=['id','status','title','artist','year','country','label','catno','barcode','format','genres','styles','cover_url','cover_alt_url','tracks','source','source_id','release_group_id','pressing_confirmed','any_pressing','gift_pick','condition_media','condition_sleeve','bought_where','price_paid','notes','compilation','created_at','desire','buy_url','shelf_section','runout_a','runout_b','not_on_discogs','discogs_match','discogs_release_id','discogs_master_id'];
+const COLS=['id','status','title','artist','year','country','label','catno','barcode','format','genres','styles','cover_url','cover_alt_url','tracks','source','source_id','release_group_id','pressing_confirmed','any_pressing','gift_pick','condition_media','condition_sleeve','bought_where','price_paid','notes','compilation','created_at','desire','buy_url','shelf_section','runout_a','runout_b','not_on_discogs','discogs_match','discogs_release_id','discogs_master_id','back_url','back_full','back_src','back_checked_at'];
 function rowOf(r){const o={};COLS.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});if(o.price_paid==='')o.price_paid=null;return o}
 async function flush(){
   if(!sb||!S.user||!S.queue.length||!navigator.onLine)return;
@@ -284,7 +285,9 @@ async function flush(){
   }
 }
 function saveRecord(r){const i=S.records.findIndex(x=>x.id===r.id);const prev=i>=0?S.records[i]:null;
-  if(r._keepDg){r={...r};delete r._keepDg}else if(prev&&['barcode','catno','title','artist','source_id','status','any_pressing'].some(k=>(prev[k]??'')!==(r[k]??''))){r={...r,discogs_match:null,discogs_release_id:null,discogs_master_id:null}}
+  if(r._keepDg){r={...r};delete r._keepDg}else if(prev&&['barcode','catno','title','artist','source_id','status','any_pressing'].some(k=>(prev[k]??'')!==(r[k]??''))){r={...r,discogs_match:null,discogs_release_id:null,discogs_master_id:null,back_url:null,back_full:null,back_src:null,back_checked_at:null}}
+  else if(prev&&!r._keepBack&&(prev.cover_url||'')!==(r.cover_url||'')){r={...r,back_url:null,back_full:null,back_src:null,back_checked_at:null}}
+  if(r._keepBack){r={...r};delete r._keepBack}
   if(i>=0)S.records[i]=r;else S.records.push(r);S.queue=S.queue.filter(q=>!(q.t==='upsert'&&q.r.id===r.id));S.queue.push({t:'upsert',r});persist();flush()}
 function deleteRecord(id){S.records=S.records.filter(r=>r.id!==id);S.queue=S.queue.filter(q=>!(q.t==='upsert'&&q.r.id===id));S.queue.push({t:'delete',id});persist();flush()}
 function saveSettings(){S.queue=S.queue.filter(q=>q.t!=='settings');S.queue.push({t:'settings',s:S.settings});persist();flush()}
@@ -821,11 +824,11 @@ function crateCover(r){
   return '<div class="cr-ph"><b>'+esc(r.title)+'</b><span>'+esc(r.artist)+'</span></div>'+(u?'<img src="'+esc(u)+'" data-alt="'+esc(a||'')+'" alt="" draggable="false" decoding="async" onerror="crImgFail(this)">':'');
 }
 window.crImgFail=function(img){IMGBAD.add(img.getAttribute('src'));const a=img.getAttribute('data-alt');if(a&&!IMGBAD.has(a)){img.setAttribute('data-alt','');img.setAttribute('src',a);return}img.remove()};
-function crBackHTML(r){const b=BACKS[r.id];
-  return b&&b.u?'<img src="'+esc(b.u)+'" alt="" draggable="false" style="object-fit:contain;background:#111">':'<div class="cr-ph"><b>Back cover</b><span>'+esc(r.title)+'</span></div>'}
+function crBackHTML(r){const b=S.records.find(x=>x.id===r.id)||r;
+  return b.back_url?'<img src="'+esc(b.back_url)+'" alt="" draggable="false" style="object-fit:contain;background:#111">':'<div class="cr-ph"><b>Back cover</b><span>'+esc(r.title)+'</span></div>'}
 function crFace(i){const el=CR.els.get(i);return el&&el.querySelector('.cr-bk')}
 function crLoadBack(i){const r=CR.list[i];if(!r)return;const f=crFace(i);if(!f||f.dataset.done)return;f.dataset.done='1';
-  if(BACKS[r.id]&&BACKS[r.id].u)return;
+  if((S.records.find(x=>x.id===r.id)||r).back_url)return;
   const ph=f.querySelector('.cr-ph span');if(ph)ph.textContent='Looking for the back…';
   findBack(r).then(b=>{const g=crFace(CR.list.indexOf(r));if(!g)return;
     if(!b.u){const s2=g.querySelector('.cr-ph span');if(s2)s2.textContent='No back cover found';return}
@@ -1054,31 +1057,45 @@ function spotHTML(id){const s=spotOf(id);if(!s)return '';
   return '<div class="spot"><span class="eyebrow" style="color:#ffffffaa">On the shelf</span><span class="big">#'+s.pos+' of '+s.total+'</span><span>'+esc(s.section)+' · '+s.secPos+' of '+s.secTotal+' in this section</span><span class="between">'+
     (s.before&&s.after?'Between <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b> and <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':s.before?'After <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b>, at the end':s.after?'First, before <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':'The only record on the shelf')+'</span></div>'}
 /* ---------- Back cover: Cover Art Archive first, then Discogs ---------- */
-const BACKS=LS.get('vc-backs-v1',{});
-const https_=u=>String(u||'').replace(/^http:/,'https:');
+const backSrcName=s=>s==='picked'?'your pick':(s||'');
+async function vcBack(body){const {data:{session}}=await sb.auth.getSession();if(!session)return null;
+  const res=await fetch(SUPABASE_URL+'/functions/v1/vc-back',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify(body)});
+  return res.ok?res.json():null}
+const BACKQ=new Map();
 async function findBack(r){
-  const c=BACKS[r.id];if(c&&Date.now()-c.t<30*864e5&&(c.u||c.k===backKey(r)))return c;
-  let out={u:'',full:'',src:''},ok=false;
-  const mb=(String(r.cover_url||'').match(/coverartarchive\.org\/release\/([0-9a-f-]{36})/)||[])[1]||(r.source==='mb'&&/^[0-9a-f-]{36}$/.test(r.source_id||'')?r.source_id:null);
-  if(mb){try{const res=await fetch('https://coverartarchive.org/release/'+mb+'/');ok=true;if(res.ok){const j=await res.json();const im=(j.images||[]).find(i=>i.back||(i.types||[]).includes('Back'));if(im)out={u:https_(im.thumbnails&&(im.thumbnails['500']||im.thumbnails.large)||im.image),full:https_(im.image),src:'Cover Art Archive'}}}catch(e){}}
-  const dgid=r.discogs_release_id||(r.source==='discogs'?r.source_id:null);
-  if(!out.u&&dgid&&S.settings.discogs_token){try{const j=await dgSlow('releases/'+dgid);ok=true;const im=(j&&j.images||[]).find(i=>i.type==='secondary');if(im)out={u:im.uri||im.resource_url,full:im.uri||im.resource_url,src:'Discogs'}}catch(e){}}
-  if(ok||out.u){BACKS[r.id]={...out,t:Date.now(),k:backKey(r)};LS.set('vc-backs-v1',BACKS)}
-  return out;
+  const cur=S.records.find(x=>x.id===r.id)||r;
+  if(cur.back_checked_at)return {u:cur.back_url||'',full:cur.back_full||cur.back_url||'',src:backSrcName(cur.back_src)};
+  if(!BACKQ.has(r.id))BACKQ.set(r.id,(async()=>{try{const j=await vcBack({id:r.id});
+    if(j&&j.ok){const c=S.records.find(x=>x.id===r.id);if(c){Object.assign(c,{back_url:j.url,back_full:j.full,back_src:j.src,back_checked_at:new Date().toISOString()});LS.set('vc-records',S.records)}
+      return {u:j.url,full:j.full,src:j.src}}}catch(e){}return {u:'',full:'',src:''}})());
+  const out=await BACKQ.get(r.id);BACKQ.delete(r.id);return out;
 }
-const backKey=r=>[r.cover_url,r.discogs_release_id,r.source_id].join('|');
+function openBackPicker(r){
+  const sh=openSheet('<div class="sheet-head"><h2>Pick the back</h2><button class="iconbtn" id="x" aria-label="Close">✕</button></div><p class="muted">Photos of this pressing on Discogs. Tap the one that shows the back of the sleeve.</p><div id="bpGrid" class="bp-grid"><p class="muted">Loading the photos…</p></div><button class="btn block" id="bpNone">There’s no back photo</button>');
+  const back=()=>{closeSheet();openRecord(r.id)};
+  sh.querySelector('#x').onclick=back;
+  const pick=(url,src)=>{const cur=S.records.find(x=>x.id===r.id)||r;saveRecord({...cur,back_url:url,back_full:url,back_src:src,back_checked_at:new Date().toISOString(),_keepDg:true,_keepBack:true});toast(url?'Back cover saved.':'Okay, no back for this one.');back()};
+  sh.querySelector('#bpNone').onclick=()=>pick('','picked');
+  vcBack({id:r.id,candidates:true}).then(j=>{const g=sh.querySelector('#bpGrid');if(!g||!g.isConnected)return;
+    const list=[];if(j&&j.src==='Cover Art Archive'&&j.url)list.push({thumb:j.url,url:j.url,full:j.full,ca:true});
+    (j&&j.candidates||[]).forEach(c=>list.push(c));
+    if(!list.length){g.innerHTML='<p class="muted">No other photos of this pressing'+(S.settings.discogs_token?'':' (add your Discogs token in Settings to see Discogs photos)')+'.</p>';return}
+    const curU=(S.records.find(x=>x.id===r.id)||r).back_url;
+    g.innerHTML=list.map((c,k)=>'<button class="bp'+(c.url===curU?' on':'')+(c.front?' frontish':'')+'" data-k="'+k+'"><img src="'+esc(c.thumb)+'" alt="" loading="lazy"><span>'+(c.url===curU?'Showing now':c.ca?'Cover Art Archive back':c.front?'Looks like the front':'')+'</span></button>').join('');
+    g.querySelectorAll('.bp').forEach(b=>b.onclick=()=>{const c=list[+b.dataset.k];pick(c.full||c.url,c.ca?'Cover Art Archive':'picked')})});
+}
 function flipHTML(r){
   return '<div class="flip" id="flip"><div class="flip-in"><div class="flip-face">'+sleeve(r,'lg')+'</div><div class="flip-face flip-back" aria-hidden="true"><div class="sleeve"></div></div></div></div>'+
-    '<div class="flip-bar"><button class="linkbtn hidden" id="flipBtn">See the back ↻</button><span class="small muted" id="flipNote"></span></div>';
+    '<div class="flip-bar"><button class="linkbtn hidden" id="flipBtn">See the back ↻</button><span class="small muted" id="flipNote"></span></div>'+(r.status==='owned'&&(r.discogs_release_id||r.source_id)?'<div class="flip-bar"><button class="linkbtn small" id="bpOpen">'+(r.back_checked_at&&!r.back_url?'Pick the back from photos':'Not the back? Pick another')+'</button></div>':'');
 }
 function bindFlip(sh,r){
   const flip=sh.querySelector('#flip'),btn=sh.querySelector('#flipBtn'),note=sh.querySelector('#flipNote');if(!flip)return;
   const inner=flip.querySelector('.flip-in');let has=false,full='',src='',deg=0;
   const setDeg=(d,anim)=>{deg=d;inner.style.transition=anim?'':'none';inner.style.transform='rotateY('+d+'deg)';
     const on=Math.round(d/180)%2!==0;flip.classList.toggle('on',on);flip.querySelector('.flip-back').setAttribute('aria-hidden',on?'false':'true');
-    if(anim&&has){btn.textContent=on?'See the front ↻':'See the back ↻';note.innerHTML=on?'From '+esc(src)+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):''}};
+    if(anim&&has){btn.textContent=on?'See the front ↻':'See the back ↻';note.innerHTML=on?(src==='your pick'?'Your pick':'From '+esc(src))+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):''}};
   const toggle=dir=>{if(!has)return;setDeg(deg+(dir||1)*180,true)};
-  btn.onclick=()=>toggle(1);
+  btn.onclick=()=>toggle(1);const bpo=sh.querySelector('#bpOpen');if(bpo)bpo.onclick=()=>openBackPicker(r);
   let st=null;
   flip.onpointerdown=e=>{if(e.target.closest('a,button'))return;st={x:e.clientX,y:e.clientY,ax:null,base:deg}};
   flip.onpointermove=e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
@@ -1093,7 +1110,7 @@ function bindFlip(sh,r){
   if(!r.cover_url&&!r.discogs_release_id&&!r.source_id)return;
   note.textContent='Looking for the back…';
   findBack(r).then(b=>{if(!flip.isConnected)return;note.textContent='';
-    if(!b.u){note.textContent='No back cover found';return}
+    if(!b.u){note.textContent='No back cover found';const bp=sh.querySelector('#bpOpen');if(bp)bp.textContent='Pick the back from photos';return}
     const img=new Image();img.alt='Back cover of '+r.title;img.decoding='async';img.draggable=false;
     img.onload=()=>{has=true;full=b.full;src=b.src;flip.querySelector('.flip-back .sleeve').appendChild(img);btn.classList.remove('hidden');flip.classList.add('can');note.textContent='Swipe the cover to flip it'};
     img.onerror=()=>{note.textContent='No back cover found'};img.src=b.u});
