@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 15:30">
+<meta name="vc-version" content="2026-12-06 15:40">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -839,6 +839,17 @@ function crFlipped(){return CR.fi>=0&&Math.round(CR.fdeg/180)%2!==0}
 function crToggle(dir){const i=Math.round(CR.pos);if(CR.fi!==i){crUnflip();CR.fi=i;CR.fdeg=0}crLoadBack(i);CR.fdeg+=(dir||1)*180;crSetFlip(i,CR.fdeg,true);crFlipLabel()}
 function crUnflip(){if(CR.fi>=0){crSetFlip(CR.fi,0,true)}CR.fi=-1;CR.fdeg=0;crFlipLabel()}
 function crFlipLabel(){const b=$('#crFlip');if(b)b.textContent=crFlipped()?'See the front ↻':'See the back ↻'}
+function crateFit(){
+  const c=$('#crate'),sc=$('#scroller'),st=$('#crStage');if(!c||!sc||!st||CR.land)return;
+  const top=c.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;
+  const cap=view.querySelector('.cr-cap'),az=$('#crAZ');
+  const below=(cap?cap.offsetHeight:0)+(az?az.offsetHeight:0)+24;
+  const h=Math.max(190,Math.min(520,sc.clientHeight-top-below));
+  c.style.height=h+'px';
+  for(let k=0;k<3;k++){const over=sc.scrollHeight-sc.clientHeight;if(over<=0)break;c.style.height=Math.max(190,parseFloat(c.style.height)-over)+'px'}
+  const hh=parseFloat(c.style.height);
+  st.style.width=Math.max(120,Math.min(innerWidth*0.7,300,hh*0.85-95))+'px';
+}
 function renderCrate(){
   const {list,owned}=collectionList();CR.list=list;
   if(S.crateId){const i=list.findIndex(r=>r.id===S.crateId);if(i>=0)CR.pos=i}
@@ -878,7 +889,7 @@ function renderCrate(){
   const az=$('#crAZ');
   const azPick=e=>{const b=document.elementFromPoint(e.clientX,e.clientY);if(b&&b.dataset&&b.dataset.i!=null)crateGo(+b.dataset.i,true)};
   az.onpointerdown=e=>{az.setPointerCapture(e.pointerId);az._on=true;azPick(e)};az.onpointermove=e=>{if(az._on)azPick(e)};az.onpointerup=()=>{az._on=false};
-  crateDraw();
+  crateDraw();crateFit();crateDraw();
 }
 const clampPos=p=>Math.max(-0.35,Math.min(CR.list.length-1+0.35,p));
 function crateGo(i,anim){
@@ -914,7 +925,7 @@ function crateDraw(){
   $('#crArtist').textContent=r.artist||'';$('#crTitle').textContent=r.title+(r.year?' · '+r.year:'');$('#crCount').textContent=(Math.round(p)+1)+' / '+CR.list.length;
   const az=$('#crAZ');if(az){const ri=Math.round(p);let cur=null;az.querySelectorAll('button').forEach(b=>{if(+b.dataset.i<=ri)cur=b});az.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===cur))}
 }
-addEventListener('resize',()=>{if(S.tab==='crate'&&$('#crate')){const land=matchMedia('(orientation: landscape)').matches&&innerWidth>innerHeight;if(land!==CR.land)renderCrate()}});
+addEventListener('resize',()=>{if(S.tab==='crate'&&$('#crate')){const land=matchMedia('(orientation: landscape)').matches&&innerWidth>innerHeight;if(land!==CR.land)renderCrate();else crateFit()}});
 
 function collSegHTML(on){return '<div class="vseg" role="group" aria-label="Show the collection as"><button data-cv="collection" aria-pressed="'+(on==='collection')+'">Covers</button><button data-cv="crate" aria-pressed="'+(on==='crate')+'">Crate</button><button data-cv="shelf" aria-pressed="'+(on==='shelf')+'">Shelf</button></div>'}
 function bindCollSeg(){view.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{if(b.dataset.cv!==S.tab)setTab(b.dataset.cv)})}
