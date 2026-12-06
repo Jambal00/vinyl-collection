@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 16:05">
+<meta name="vc-version" content="2026-12-06 16:10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -113,18 +113,6 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .cr-ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:14px;color:#fff;background:linear-gradient(160deg,#3a3740,#1c1b1f)}.cr-ph span{font-size:13px;opacity:.75}
 .cr-cap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-height:64px}.cr-cap b{font-size:18px}.cr-cap span{color:var(--muted)}
 .cr-az{display:flex;flex-wrap:wrap;justify-content:center;gap:0;touch-action:none;user-select:none}.cr-az button{border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);min-width:22px;min-height:32px;padding:0 2px;cursor:pointer}.cr-az button.on{color:var(--accent-ink)}
-.small-seg button{padding:4px 12px;font-size:13px}.small-seg{align-self:flex-start}
-.bookcase{display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-start;gap:0 2px;padding:10px 8px 0;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 150px,#8a6038 150px 152px,#b98a5b 152px 160px,#7a5430 160px 162px,transparent 162px 172px),linear-gradient(var(--surface),var(--surface));border:1px solid var(--line)}
-.sp,.sp-div{height:150px;margin-bottom:22px;flex:none}
-.sp{width:var(--w);background:var(--c);color:var(--fg);border:0;border-radius:2px 2px 0 0;padding:6px 0;cursor:pointer;box-shadow:inset 2px 0 0 rgba(255,255,255,.18),inset -2px 0 0 rgba(0,0,0,.25),0 -1px 0 rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s;display:flex;justify-content:center;overflow:hidden;font:inherit}
-.sp-t{writing-mode:vertical-rl;font-size:10.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%;letter-spacing:.01em}.sp-t b{font-weight:700}
-.sp.out{transform:translateY(-28px);box-shadow:0 8px 18px rgba(0,0,0,.35)}
-.sp.dim{opacity:.3}.sp.hit{outline:2px solid var(--accent);outline-offset:1px}
-.sp-div{width:18px;margin-left:4px;margin-right:4px;border-radius:3px;background:var(--line);display:flex;justify-content:center;align-items:flex-end;padding:8px 0}
-.sp-div span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:134px}
-.sp-info{position:sticky;bottom:8px;z-index:5;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);margin-top:6px}
-.sp-info .sleeve{width:56px;height:56px}.sp-info .badge{display:none}.sp-meta{display:flex;flex-direction:column;min-width:0}.sp-meta b,.sp-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-meta span{color:var(--muted);font-size:14px}.sp-meta small{color:var(--muted);font-size:12px}.sp-act{display:flex;flex-direction:column;gap:6px}
-@media (prefers-reduced-motion: reduce){.sp{transition:none}}
 .sortline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-4px}.sortline b{color:var(--ink,inherit);font-weight:600}.linkbtn{border:0;background:none;padding:0 2px;min-height:36px;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,#b3341b);cursor:pointer;white-space:nowrap}
 .vlink{width:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.vlink:hover{background:#0000000a}.chev{font-size:14px;font-weight:600;white-space:nowrap;color:var(--accent-ink,inherit)}
 .vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vstats>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.vstats b{font-size:20px}
@@ -261,7 +249,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const GRADES=['','M','NM','VG+','VG','G+','G','F','P'];
-const S={user:null,records:LS.get('vc-records',[]),settings:LS.get('vc-settings',{shelf_rule:{order:['artist','year'],ignoreThe:true,variousSection:true},discogs_token:''}),queue:LS.get('vc-queue',[]),tab:LS.get('vc-tab','collection'),shelfMode:LS.get('vc-shelf-mode','spines'),claimed:LS.get('vc-claimed',[]),filters:{q:'',genre:'',decade:'',sort:'artist'},wq:'',shelfQ:'',focusId:null};
+const S={user:null,records:LS.get('vc-records',[]),settings:LS.get('vc-settings',{shelf_rule:{order:['artist','year'],ignoreThe:true,variousSection:true},discogs_token:''}),queue:LS.get('vc-queue',[]),tab:LS.get('vc-tab','collection'),claimed:LS.get('vc-claimed',[]),filters:{q:'',genre:'',decade:'',sort:'artist'},wq:'',shelfQ:'',focusId:null};
 
 /* ---------- storage & sync (works offline; queues writes) ---------- */
 function persist(){LS.set('vc-records',S.records);LS.set('vc-settings',S.settings);LS.set('vc-queue',S.queue);renderSync()}
@@ -1352,57 +1340,15 @@ function renderWishlist(){
 }
 
 /* shelf */
-/* ---------- Shelf spines: the shelf drawn the way it stands ----------
-   Each record is a spine in shelf order, wrapped onto shelf rows with section dividers.
-   Spine color comes from the cover (sampled once, cached on the phone); a hash color until then. */
-const SPC=LS.get('vc-spine-colors',{});
-function hashHue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h}
-function spineFallback(r){const h=hashHue(r.title+r.artist);return 'hsl('+(h%360)+','+(25+h%30)+'%,'+(28+h%22)+'%)'}
-function inkFor(col){const m=String(col).match(/\d+(\.\d+)?/g);if(!m)return '#fff';let [a,b,c]=m.map(Number);
-  if(String(col).startsWith('hsl')){return c>58?'#141316':'#fff'}return (0.299*a+0.587*b+0.114*c)>150?'#141316':'#fff'}
-function sampleSpine(r,el){
-  const u=safeUrl(r.cover_url),alt=safeUrl(r.cover_alt_url);if(!u||SPC[r.id])return;
-  const img=new Image();img.onerror=()=>{if(alt&&img.src!==alt)img.src=alt};img.crossOrigin='anonymous';img.decoding='async';
-  img.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.drawImage(img,0,0,12,12);
-    const d=x.getImageData(0,0,12,12).data;let R=0,G=0,B=0,n=0;for(let i=0;i<d.length;i+=4){if(i%48<8||i%48>40){R+=d[i];G+=d[i+1];B+=d[i+2];n++}}
-    const col='rgb('+Math.round(R/n)+','+Math.round(G/n)+','+Math.round(B/n)+')';SPC[r.id]=col;LS.set('vc-spine-colors',SPC);
-    if(el&&el.isConnected){el.style.setProperty('--c',col);el.style.setProperty('--fg',inkFor(col))}}catch(e){}};
-  img.src=u;
-}
-function spinesHTML(secs,q){
-  return '<div class="bookcase" id="bookcase">'+secs.map(s=>'<div class="sp-div" aria-hidden="true"><span>'+esc(s.s)+'</span></div>'+s.items.map(({r,pos})=>{
-    const col=SPC[r.id]||spineFallback(r),w=22+hashHue(r.id)%10,hit=q&&(r.title+' '+r.artist).toLowerCase().includes(q);
-    return '<button class="sp'+(q&&!hit?' dim':'')+(hit?' hit':'')+'" data-id="'+esc(r.id)+'" data-pos="'+pos+'" data-sec="'+esc(s.s)+'" id="sp-'+esc(r.id)+'" style="--c:'+col+';--fg:'+inkFor(col)+';--w:'+w+'px" aria-label="'+esc(r.artist+', '+r.title+', spot '+pos)+'"><span class="sp-t"><b>'+esc(r.artist)+'</b> '+esc(r.title)+'</span></button>'}).join('')).join('')+'</div>'+
-    '<div class="sp-info hidden" id="spInfo" role="status"></div>';
-}
-function pullSpine(id,scroll){
-  view.querySelectorAll('.sp.out').forEach(x=>x.classList.remove('out'));
-  const el=document.getElementById('sp-'+id),info=$('#spInfo');if(!el||!info)return;
-  el.classList.add('out');const r=S.records.find(x=>x.id===id);if(!r)return;
-  info.innerHTML=sleeve(r)+'<div class="sp-meta"><b>'+esc(r.title)+'</b><span>'+esc(r.artist)+(r.year?' · '+r.year:'')+'</span><small>Spot '+esc(el.dataset.pos)+' · '+esc(el.dataset.sec)+'</small></div><div class="sp-act"><button class="btn small dark" id="spOpen">Open</button><button class="btn small" id="spBack">Put back</button></div>';
-  info.classList.remove('hidden');
-  $('#spOpen').onclick=()=>openRecord(id);$('#spBack').onclick=()=>{el.classList.remove('out');info.classList.add('hidden');S.focusId=null};
-  if(scroll)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});
-}
-function bindSpines(){
-  const list=view.querySelectorAll('.sp');
-  list.forEach(b=>{if(!SPC[b.dataset.id]){const r=S.records.find(x=>x.id===b.dataset.id);if(r)sampleSpine(r,b)}
-    b.onclick=()=>{if(b.classList.contains('out'))openRecord(b.dataset.id);else{S.focusId=b.dataset.id;pullSpine(b.dataset.id,false)}}});
-  const first=S.focusId||(S.shelfQ&&(view.querySelector('.sp.hit')||{}).dataset?.id);
-  if(first)setTimeout(()=>pullSpine(first,true),80);
-}
 function renderShelf(){
   const rule=S.settings.shelf_rule;const list=shelf();
   if(!list.length){view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('shelf')+'</div><div class="card stack"><p><b>Sorted by:</b> '+esc(ruleText(rule))+'</p><button class="btn" id="rule">Change how my shelf is sorted</button></div><p class="muted">Add records and they’ll line up here in shelf order.</p></div>';$('#rule').onclick=openShelfRule;bindCollSeg();return}
   const q=S.shelfQ.toLowerCase();const secs=[];list.forEach((r,i)=>{const s=sectionOf(r,rule);let last=secs[secs.length-1];if(!last||last.s!==s){last={s,items:[]};secs.push(last)}last.items.push({r,pos:i+1})});
   view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('shelf')+'</div><div class="sortline"><span class="small muted">'+list.length+' records · <b>'+esc(rule.order.map(k=>KEYS[k]).join(' → '))+'</b></span><button class="linkbtn" id="rule" aria-label="Change how my shelf is sorted">Change sort</button></div>'+
     '<input type="search" id="sq" placeholder="Find a record on my shelf" value="'+esc(S.shelfQ)+'" aria-label="Find a record on my shelf">'+
-    '<div class="vseg small-seg" role="group" aria-label="Show the shelf as"><button data-sm="spines" aria-pressed="'+(S.shelfMode!=='list')+'">Spines</button><button data-sm="list" aria-pressed="'+(S.shelfMode==='list')+'">List</button></div>'+
-    (S.shelfMode!=='list'?spinesHTML(secs,q):secs.map(s=>'<section class="shelf-sec"><h3><span>'+esc(s.s)+'</span><span class="small muted">'+s.items.length+'</span></h3>'+s.items.map(({r,pos})=>{const hit=(q&&(r.title+' '+r.artist).toLowerCase().includes(q))||S.focusId===r.id;return '<button class="spine'+(hit?' hit':'')+'" data-id="'+esc(r.id)+'" id="sp-'+esc(r.id)+'"><span class="pos">'+pos+'</span>'+sleeve(r)+'<span><b>'+esc(r.artist)+'</b><span>'+esc(r.title)+(r.year?' · '+r.year:'')+'</span></span></button>'}).join('')+'</section>').join(''))+'</div>';
+    secs.map(s=>'<section class="shelf-sec"><h3><span>'+esc(s.s)+'</span><span class="small muted">'+s.items.length+'</span></h3>'+s.items.map(({r,pos})=>{const hit=(q&&(r.title+' '+r.artist).toLowerCase().includes(q))||S.focusId===r.id;return '<button class="spine'+(hit?' hit':'')+'" data-id="'+esc(r.id)+'" id="sp-'+esc(r.id)+'"><span class="pos">'+pos+'</span>'+sleeve(r)+'<span><b>'+esc(r.artist)+'</b><span>'+esc(r.title)+(r.year?' · '+r.year:'')+'</span></span></button>'}).join('')+'</section>').join('')+'</div>';
   $('#rule').onclick=openShelfRule;bindCollSeg();
   $('#sq').oninput=e=>{S.shelfQ=e.target.value;S.focusId=null;const p=e.target.selectionStart;renderShelf();const n=$('#sq');n.focus();n.setSelectionRange(p,p);const h=view.querySelector('.spine.hit');if(h&&S.shelfQ)h.scrollIntoView({block:'center'})};
-  view.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{S.shelfMode=b.dataset.sm;LS.set('vc-shelf-mode',S.shelfMode);renderShelf()});
-  if(S.shelfMode!=='list'){bindSpines();return}
   view.querySelectorAll('.spine').forEach(b=>b.onclick=()=>openRecord(b.dataset.id));
   if(S.focusId){const el=document.getElementById('sp-'+S.focusId);if(el)setTimeout(()=>el.scrollIntoView({block:'center'}),60)}
 }
