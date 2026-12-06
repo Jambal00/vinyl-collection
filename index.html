@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 15:40">
+<meta name="vc-version" content="2026-12-06 16:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -878,13 +878,13 @@ function renderCrate(){
       if(st.ax==='flip'){st.fi=Math.round(CR.pos);CR.pos=st.fi;crateDraw();if(CR.fi!==st.fi){crUnflip();CR.fi=st.fi;CR.fdeg=0}st.base=CR.fdeg;crLoadBack(st.fi)}}
     st.moved=true;
     if(st.ax==='flip'){const d=CR.land?-dy:dx;CR.fdeg=st.base+Math.max(-180,Math.min(180,d*0.9));crSetFlip(st.fi,CR.fdeg,false);return}
-    const d=CR.land?(st.x-e.clientX)/110:(st.y-e.clientY)/90;CR.pos=clampPos(st.p+d);crateDraw()};
-  crate.onpointerup=e=>{if(!st)return;const dt=performance.now()-st.t,dist=CR.land?(st.x-e.clientX):(st.y-e.clientY);
+    const d=CR.land?(st.x-e.clientX)/110:(e.clientY-st.y)/90;CR.pos=clampPos(st.p+d);crateDraw()};
+  crate.onpointerup=e=>{if(!st)return;const dt=performance.now()-st.t,dist=CR.land?(st.x-e.clientX):(e.clientY-st.y);
     if(!st.moved){const hit=document.elementFromPoint(e.clientX,e.clientY);const el=hit&&hit.closest('.cr-rec');if(el&&+el.dataset.i===Math.round(CR.pos)){S.crateId=CR.list[+el.dataset.i].id;openRecord(CR.list[+el.dataset.i].id)}else if(el)crateGo(+el.dataset.i,true);st=null;return}
     if(st.ax==='flip'){const d=CR.land?-(e.clientY-st.y):(e.clientX-st.x);CR.fdeg=Math.abs(d)>45?st.base+(d>0?180:-180):st.base;crSetFlip(st.fi,CR.fdeg,true);crFlipLabel();st=null;return}
     const v=dist/Math.max(dt,1);let target=Math.round(CR.pos+(Math.abs(v)>0.5?Math.sign(v)*Math.min(4,Math.abs(v)*2):0));st=null;crateGo(target,true)};
   crate.onpointercancel=()=>{if(st&&st.ax==='flip'){CR.fdeg=st.base;crSetFlip(st.fi,CR.fdeg,true);crFlipLabel();st=null;return}st=null;crateGo(Math.round(CR.pos),true)};
-  crate.onwheel=e=>{e.preventDefault();CR.pos=clampPos(CR.pos+(CR.land?(e.deltaX||e.deltaY):e.deltaY)/180);crateDraw();clearTimeout(CR.wt);CR.wt=setTimeout(()=>crateGo(Math.round(CR.pos),true),140)};
+  crate.onwheel=e=>{e.preventDefault();CR.pos=clampPos(CR.pos+(CR.land?(e.deltaX||e.deltaY):-e.deltaY)/180);crateDraw();clearTimeout(CR.wt);CR.wt=setTimeout(()=>crateGo(Math.round(CR.pos),true),140)};
   crate.onkeydown=e=>{const n={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(n){e.preventDefault();crateGo(Math.round(CR.pos)+n,true)}else if(e.key==='Enter'){openRecord(CR.list[Math.round(CR.pos)].id)}else if(e.key==='f'||e.key===' '){e.preventDefault();crToggle(1)}};
   const az=$('#crAZ');
   const azPick=e=>{const b=document.elementFromPoint(e.clientX,e.clientY);if(b&&b.dataset&&b.dataset.i!=null)crateGo(+b.dataset.i,true)};
