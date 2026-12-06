@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-11-30 14:35">
+<meta name="vc-version" content="2026-12-06 13:30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -94,6 +94,20 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .none{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .cheat dd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cheat dd span{min-width:0;word-break:break-word}
 .slimnote{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;border:1px solid var(--line);background:var(--warn-soft);border-radius:10px;padding:6px 12px;font:inherit;font-size:14px;color:inherit;cursor:pointer;text-align:left}.slimnote .go{font-weight:600;color:var(--accent-ink,#b3341b);white-space:nowrap}
+.crate{position:relative;height:min(58vh,460px);perspective:900px;perspective-origin:50% 20%;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;overflow:hidden;margin:0 -16px}
+.crate.land{height:auto;flex:1;perspective:1100px;perspective-origin:50% 50%;margin:0 -16px}
+.cr-full{position:fixed;inset:0;z-index:30;background:var(--bg);padding:10px 16px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:2px}
+.cr-full>.row,.cr-full .cr-az{display:none}.cr-full .sortline{margin:0 40px 0 0}.cr-full .cr-cap{min-height:0}.cr-full .cr-cap b{font-size:15px}
+.cr-x{position:absolute;top:8px;right:10px;z-index:2}
+.cr-stage{position:absolute;left:50%;bottom:8%;width:min(68vw,300px);aspect-ratio:1;transform:translateX(-50%);transform-style:preserve-3d}
+.crate.land .cr-stage{bottom:auto;top:50%;width:min(52vh,230px);transform:translate(-50%,-50%)}
+.cr-rec{position:absolute;inset:0;transform-origin:50% 100%;border-radius:3px;background:#26242a;box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 10px 24px rgba(0,0,0,.28);will-change:transform;cursor:grab;overflow:hidden}
+.crate.land .cr-rec{transform-origin:50% 50%}
+.cr-rec img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cr-rec.front{cursor:pointer}
+.cr-ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:14px;color:#fff;background:linear-gradient(160deg,#3a3740,#1c1b1f)}.cr-ph span{font-size:13px;opacity:.75}
+.cr-cap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-height:64px}.cr-cap b{font-size:18px}.cr-cap span{color:var(--muted)}
+.cr-az{display:flex;flex-wrap:wrap;justify-content:center;gap:0;touch-action:none;user-select:none}.cr-az button{border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);min-width:22px;min-height:32px;padding:0 2px;cursor:pointer}.cr-az button.on{color:var(--accent-ink)}
 .sortline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-4px}.sortline b{color:var(--ink,inherit);font-weight:600}.linkbtn{border:0;background:none;padding:0 2px;min-height:36px;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,#b3341b);cursor:pointer;white-space:nowrap}
 .vlink{width:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.vlink:hover{background:#0000000a}.chev{font-size:14px;font-weight:600;white-space:nowrap;color:var(--accent-ink,inherit)}
 .vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vstats>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.vstats b{font-size:20px}
@@ -729,8 +743,8 @@ function render(){
   if(GIFT_TOKEN){renderGift();return}
   if(!S.user){renderAuth();return}
   $('#tabs').classList.remove('hidden');
-  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===(S.tab==='shelf'?'collection':S.tab)?'page':'false'));
-  ({collection:renderCollection,value:renderValue,wishlist:renderWishlist,add:renderAdd,shelf:renderShelf,check:renderCheck}[S.tab]||renderCollection)();
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===(S.tab==='shelf'||S.tab==='crate'?'collection':S.tab)?'page':'false'));
+  ({collection:renderCollection,value:renderValue,wishlist:renderWishlist,add:renderAdd,shelf:renderShelf,crate:renderCrate,check:renderCheck}[S.tab]||renderCollection)();
   renderSync();
 }
 
@@ -758,7 +772,94 @@ function listHTML(list,which){const wl=which==='wanted';
   const priced=list.filter(r=>r.value_amount!=null),tot=priced.reduce((t,r)=>t+Number(r.value_amount),0);
   return '<div class="vlist"><div class="lhead"><span></span><span>Record</span><span>'+(wl?'Desire':'Grade')+'</span><span>'+(wl?'From':'Value')+'</span></div>'+list.map(r=>'<button class="lrow" data-id="'+esc(r.id)+'">'+sleeve(r)+'<span class="lt"><b>'+esc(r.title)+'</b><span class="muted">'+esc(r.artist)+(r.year?' · '+r.year:'')+'</span></span><span class="lg">'+esc((wl?r.desire:r.condition_media)||'—')+'</span><span class="lv">'+(r.value_amount!=null?money(r.value_amount)+valueTrend(r):'<span class="muted">'+(r.value_checked_at?(r.discogs_match==='none'?'not found':'none listed'):'—')+'</span>')+(r.value_amount!=null&&r.discogs_match==='master'?'<small class="muted">any pressing</small>':'')+'</span></button>').join('')+
     '<div class="lfoot"><span>'+priced.length+' of '+list.length+' priced'+(wl?' · cheapest copies added up':'')+'</span><b>'+money(Math.round(tot*100)/100)+'</b></div></div>'}
-function collSegHTML(on){return '<div class="vseg" role="group" aria-label="Show the collection as"><button data-cv="collection" aria-pressed="'+(on==='collection')+'">Covers</button><button data-cv="shelf" aria-pressed="'+(on==='shelf')+'">Shelf</button></div>'}
+/* ---------- Crate: dig through the collection one record at a time ----------
+   Portrait: records stand in a crate; swipe up to flip the front record forward, down to flip back.
+   Landscape: the same records stand in a row; swipe sideways. Follows the Collection's sort and filters. */
+function collectionList(){
+  const f=S.filters;const owned=S.records.filter(r=>r.status==='owned');
+  let list=owned.filter(r=>(!f.genre||(r.genres||[]).includes(f.genre))&&(!f.decade||decadeOf(r)===f.decade)&&(!f.q||(r.title+' '+r.artist+' '+(r.label||'')).toLowerCase().includes(f.q.toLowerCase())));
+  const ak=r=>artistKey(r.artist,{ignoreThe:true});
+  if(f.sort==='shelf'){const sh=shelf();list.sort((a,b)=>sh.indexOf(a)-sh.indexOf(b))}
+  else if(f.sort==='year')list.sort((a,b)=>(a.year||9999)-(b.year||9999)||ak(a).localeCompare(ak(b)));
+  else if(f.sort==='recent')list.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  else list.sort((a,b)=>ak(a).localeCompare(ak(b))||(a.year||0)-(b.year||0));
+  return {list,owned};
+}
+const CR={pos:0,raf:0,anim:null,els:new Map(),list:[],land:false};
+function crateCover(r){
+  const u=safeUrl(r.cover_url);
+  return u?'<img src="'+esc(u)+'" alt="" draggable="false" onerror="this.remove()">':'<div class="cr-ph"><b>'+esc(r.title)+'</b><span>'+esc(r.artist)+'</span></div>';
+}
+function renderCrate(){
+  const {list,owned}=collectionList();CR.list=list;
+  if(S.crateId){const i=list.findIndex(r=>r.id===S.crateId);if(i>=0)CR.pos=i}
+  CR.pos=Math.max(0,Math.min(Math.round(CR.pos),Math.max(0,list.length-1)));
+  const letters=[];list.forEach((r,i)=>{const k=artistKey(r.artist,{ignoreThe:true});const L=/^[a-z]/i.test(k)?k[0].toUpperCase():'#';if(!letters.some(x=>x.L===L))letters.push({L,i})});
+  const f=S.filters;
+  const land=matchMedia('(orientation: landscape)').matches&&innerWidth>innerHeight;
+  view.innerHTML='<div class="stack crate-wrap'+(land?' cr-full':'')+'">'+(land?'<button class="iconbtn cr-x" id="crX" aria-label="Close the crate">✕</button>':'')+
+    '<div class="row" style="justify-content:space-between;align-items:center"><h2>Collection</h2>'+collSegHTML('crate')+'</div>'+
+    '<div class="sortline"><span class="small muted">'+list.length+(list.length!==owned.length?' of '+owned.length:'')+' records · <b>'+esc([{artist:'Artist',year:'Year',recent:'Recently added',shelf:'Shelf order'}[f.sort]||'Artist',f.genre,f.decade].filter(Boolean).join(' · '))+'</b></span><button class="linkbtn" id="crShuf">Pick one for me</button></div>'+
+    (list.length?'<div class="crate" id="crate" tabindex="0" role="listbox" aria-label="Records, swipe to flip through"><div class="cr-stage" id="crStage"></div></div>'+
+    '<div class="cr-cap" aria-live="polite"><b id="crArtist"></b><span id="crTitle"></span><small id="crCount" class="muted"></small></div>'+
+    '<div class="cr-az" id="crAZ" aria-label="Jump to letter">'+letters.map(x=>'<button data-i="'+x.i+'">'+x.L+'</button>').join('')+'</div>':'<p class="muted">Nothing matches those filters.</p>')+
+    '</div>';
+  bindCollSeg();const cx=$('#crX');if(cx)cx.onclick=()=>setTab('collection');
+  $('#crShuf').onclick=()=>{if(!CR.list.length)return;let n=CR.pos;if(CR.list.length>1)while(n===CR.pos)n=Math.floor(Math.random()*CR.list.length);crateGo(n,true)};
+  if(!list.length)return;
+  CR.els=new Map();const stage=$('#crStage');stage.innerHTML='';
+  const crate=$('#crate');CR.land=matchMedia('(orientation: landscape)').matches&&innerWidth>innerHeight;crate.classList.toggle('land',CR.land);
+  // drag
+  let st=null;
+  crate.onpointerdown=e=>{st={x:e.clientX,y:e.clientY,p:CR.pos,t:performance.now(),moved:false};crate.setPointerCapture(e.pointerId);cancelAnimationFrame(CR.raf);CR.anim=null};
+  crate.onpointermove=e=>{if(!st)return;const d=CR.land?(st.x-e.clientX)/110:(st.y-e.clientY)/90;if(Math.abs(d)>0.05)st.moved=true;CR.pos=clampPos(st.p+d);crateDraw()};
+  crate.onpointerup=e=>{if(!st)return;const dt=performance.now()-st.t,dist=CR.land?(st.x-e.clientX):(st.y-e.clientY);
+    if(!st.moved){const hit=document.elementFromPoint(e.clientX,e.clientY);const el=hit&&hit.closest('.cr-rec');if(el&&+el.dataset.i===Math.round(CR.pos)){S.crateId=CR.list[+el.dataset.i].id;openRecord(CR.list[+el.dataset.i].id)}else if(el)crateGo(+el.dataset.i,true);st=null;return}
+    const v=dist/Math.max(dt,1);let target=Math.round(CR.pos+(Math.abs(v)>0.5?Math.sign(v)*Math.min(4,Math.abs(v)*2):0));st=null;crateGo(target,true)};
+  crate.onpointercancel=()=>{st=null;crateGo(Math.round(CR.pos),true)};
+  crate.onwheel=e=>{e.preventDefault();CR.pos=clampPos(CR.pos+(CR.land?(e.deltaX||e.deltaY):e.deltaY)/180);crateDraw();clearTimeout(CR.wt);CR.wt=setTimeout(()=>crateGo(Math.round(CR.pos),true),140)};
+  crate.onkeydown=e=>{const n={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(n){e.preventDefault();crateGo(Math.round(CR.pos)+n,true)}else if(e.key==='Enter'){openRecord(CR.list[Math.round(CR.pos)].id)}};
+  const az=$('#crAZ');
+  const azPick=e=>{const b=document.elementFromPoint(e.clientX,e.clientY);if(b&&b.dataset&&b.dataset.i!=null)crateGo(+b.dataset.i,true)};
+  az.onpointerdown=e=>{az.setPointerCapture(e.pointerId);az._on=true;azPick(e)};az.onpointermove=e=>{if(az._on)azPick(e)};az.onpointerup=()=>{az._on=false};
+  crateDraw();
+}
+const clampPos=p=>Math.max(-0.35,Math.min(CR.list.length-1+0.35,p));
+function crateGo(i,anim){
+  i=Math.max(0,Math.min(CR.list.length-1,i));const from=CR.pos,t0=performance.now(),dur=Math.min(520,220+Math.abs(i-from)*60);
+  cancelAnimationFrame(CR.raf);
+  if(!anim||matchMedia('(prefers-reduced-motion: reduce)').matches){CR.pos=i;crateDraw();return}
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);CR.pos=from+(i-from)*e;crateDraw();if(k<1)CR.raf=requestAnimationFrame(step)};
+  CR.raf=requestAnimationFrame(step);
+}
+function crateDraw(){
+  const stage=$('#crStage');if(!stage)return;
+  const p=CR.pos,lo=Math.max(0,Math.floor(p)-(CR.land?6:1)),hi=Math.min(CR.list.length-1,Math.floor(p)+(CR.land?6:7));
+  for(const [i,el] of CR.els){if(i<lo||i>hi){el.remove();CR.els.delete(i)}}
+  for(let i=lo;i<=hi;i++){
+    let el=CR.els.get(i);
+    if(!el){el=document.createElement('div');el.className='cr-rec';el.dataset.i=i;el.innerHTML=crateCover(CR.list[i]);stage.appendChild(el);CR.els.set(i,el)}
+    const d=i-p;let tf,op=1,z=1000-Math.round(Math.abs(d)*10);
+    if(CR.land){
+      const a=Math.abs(d),s=Math.sign(d);
+      const x=a<1?d*150:s*(150+(a-1)*46),ry=a<1?-d*62:-s*62;
+      tf='translateX('+x+'px) translateZ('+(a<1?-a*120:-120)+'px) rotateY('+ry+'deg)';op=a>6?0:1;
+    }else if(d<0){ // flipped forward, falling toward you
+      const k=Math.min(1,-d);tf='translateY('+(k*40)+'px) translateZ('+(k*60)+'px) rotateX('+(-k*82)+'deg)';op=1-k*0.9;z=1100;
+    }else{ // standing behind, leaning back a little
+      const k=Math.min(d,1);tf='translateY('+(-d*16)+'px) translateZ('+(-d*34)+'px) rotateX('+(k*16)+'deg)';op=d>6?Math.max(0,7-d):1;
+    }
+    el.style.transform=tf;el.style.opacity=op;el.style.zIndex=z;el.classList.toggle('front',Math.round(p)===i);
+    el.setAttribute('aria-hidden',Math.round(p)===i?'false':'true');
+  }
+  const r=CR.list[Math.max(0,Math.min(CR.list.length-1,Math.round(p)))];
+  S.crateId=r.id;
+  $('#crArtist').textContent=r.artist||'';$('#crTitle').textContent=r.title+(r.year?' · '+r.year:'');$('#crCount').textContent=(Math.round(p)+1)+' / '+CR.list.length;
+  const az=$('#crAZ');if(az){const ri=Math.round(p);let cur=null;az.querySelectorAll('button').forEach(b=>{if(+b.dataset.i<=ri)cur=b});az.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===cur))}
+}
+addEventListener('resize',()=>{if(S.tab==='crate'&&$('#crate')){const land=matchMedia('(orientation: landscape)').matches&&innerWidth>innerHeight;if(land!==CR.land)renderCrate()}});
+
+function collSegHTML(on){return '<div class="vseg" role="group" aria-label="Show the collection as"><button data-cv="collection" aria-pressed="'+(on==='collection')+'">Covers</button><button data-cv="shelf" aria-pressed="'+(on==='shelf')+'">Shelf</button><button data-cv="crate" aria-pressed="'+(on==='crate')+'">Crate</button></div>'}
 function bindCollSeg(){view.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{if(b.dataset.cv!==S.tab)setTab(b.dataset.cv)})}
 function renderCollection(){
   const f=S.filters;const owned=S.records.filter(r=>r.status==='owned');
