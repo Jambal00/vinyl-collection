@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-06 16:10">
+<meta name="vc-version" content="2026-12-11 10:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -277,6 +277,11 @@ function saveRecord(r){const i=S.records.findIndex(x=>x.id===r.id);const prev=i>
   else if(prev&&!r._keepBack&&(prev.cover_url||'')!==(r.cover_url||'')){r={...r,back_url:null,back_full:null,back_src:null,back_checked_at:null}}
   if(r._keepBack){r={...r};delete r._keepBack}
   if(i>=0)S.records[i]=r;else S.records.push(r);S.queue=S.queue.filter(q=>!(q.t==='upsert'&&q.r.id===r.id));S.queue.push({t:'upsert',r});persist();flush()}
+function confirmRemove(r,after){
+  const where=r.status==='owned'?'collection':'wishlist';
+  const claimed=r.status==='wanted'&&(S.claimed||[]).includes(r.id);
+  confirmSheet('Remove “'+r.title+'”?','It comes off your '+where+'. You can add it again later.'+(claimed?' Someone in the family has claimed it as a gift, and their claim will be removed too.':''),'Remove',()=>{deleteRecord(r.id);closeSheet();if(after)after();render();toast('Removed '+esc(r.title)+' from your '+where+'.')});
+}
 function deleteRecord(id){S.records=S.records.filter(r=>r.id!==id);S.queue=S.queue.filter(q=>!(q.t==='upsert'&&q.r.id===id));S.queue.push({t:'delete',id});persist();flush()}
 function saveSettings(){S.queue=S.queue.filter(q=>q.t!=='settings');S.queue.push({t:'settings',s:S.settings});persist();flush()}
 async function pull(){
@@ -1131,7 +1136,7 @@ function openRecord(id){
   sh.querySelector('#x').onclick=closeSheet;bindStory(sh,r);loadStory(r);bindFlip(sh,r);
   sh.querySelector('#editTop').onclick=()=>openSaveForm(r,{editing:true});
   sh.querySelector('#edit').onclick=()=>openSaveForm(r,{editing:true});
-  sh.querySelector('#del').onclick=()=>confirmSheet('Remove “'+r.title+'”?','It comes off your '+(r.status==='owned'?'collection':'wishlist')+'. You can add it again later.','Remove',()=>{deleteRecord(r.id);closeSheet();render();toast('Removed '+esc(r.title))});
+  sh.querySelector('#del').onclick=()=>confirmRemove(r);
   const mb1=sh.querySelector('#mbr');if(mb1)mb1.onclick=()=>openMatcher(r);const mb2=sh.querySelector('#mbr2');if(mb2)mb2.onclick=()=>openMatcher(r,{recheck:true});const da=sh.querySelector('#dgAdd');if(da)da.onclick=()=>openDiscogsAdd(r,null);
   const fp=sh.querySelector('#fixP');if(fp)fp.onclick=()=>openAddFlow({mode:'owned',fix:r,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}});
   const got=sh.querySelector('#got');if(got)got.onclick=()=>gotIt(r);
@@ -1302,8 +1307,8 @@ function openSaveForm(rec,opt){
     '<label class="chk"><input type="checkbox" name="compilation"'+(rec.compilation?' checked':'')+'>Soundtrack or compilation</label>'+
     (rec.status==='wanted'?'':'<label class="f">Shelf section<select name="shelf_section">'+[['','Automatic'+(autoSpecial(rec)?' ('+(autoSpecial(rec)==='holiday'?HOLIDAY:COMEDY)+')':' (with the artist)')],['main','With the artist'],['holiday',HOLIDAY],['comedy',COMEDY]].map(o=>'<option value="'+o[0]+'"'+((rec.shelf_section||'')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>')+
     '<label class="f">Notes<textarea name="notes" placeholder="Anything worth remembering">'+esc(rec.notes||'')+'</textarea></label>'+
-    '<button class="btn primary block">'+(opt.editing?'Save changes':owned?'Save to my collection':'Save to my wishlist')+'</button></form>');
-  sh.querySelector('#x').onclick=closeSheet;
+    '<button class="btn primary block">'+(opt.editing?'Save changes':owned?'Save to my collection':'Save to my wishlist')+'</button>'+(opt.editing&&S.records.some(x=>x.id===rec.id)?'<button type="button" class="btn ghost block" id="delForm" style="color:var(--accent-ink)">Remove from my '+(rec.status==='owned'?'collection':'wishlist')+'</button>':'')+'</form>');
+  sh.querySelector('#x').onclick=closeSheet;{const dfb=sh.querySelector('#delForm');if(dfb)dfb.onclick=()=>confirmRemove(S.records.find(x=>x.id===rec.id)||rec)}
   sh.querySelector('#fSave').onsubmit=e=>{
     e.preventDefault();const fd=new FormData(e.target);const r=Object.assign({},rec);
     ['artist','title','label','catno','country','barcode'].forEach(k=>{if(fd.has(k))r[k]=fd.get(k).trim()});
@@ -1329,7 +1334,7 @@ function renderWishlist(){
   const list=all.filter(r=>!q||(r.title+' '+r.artist).toLowerCase().includes(q)).sort((a,b)=>(b.desire||0)-(a.desire||0)||artistKey(a.artist,{ignoreThe:true}).localeCompare(artistKey(b.artist,{ignoreThe:true})));
   view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Wishlist</h2><span class="row"><span class="muted count">'+all.length+' wanted</span><button class="btn small dark" id="shareBtn">Share</button></span></div>'+
     (all.length?'<input type="search" id="wq" placeholder="Search my wishlist" value="'+esc(S.wq)+'" aria-label="Search my wishlist"><p class="small muted">Saved on this phone too, so it opens even with no signal in the store. Your gift list is your top 10 records that have a buy link'+(noLink?'; the '+noLink+' without a link are just for you':'')+'.</p><div class="list">'+
-      list.map(r=>'<div class="store-item">'+sleeve(r)+'<div class="stack" style="gap:6px"><div><b>'+esc(r.title)+'</b><span class="muted">'+esc(r.artist)+'</span></div><div class="small facts" style="margin:0">'+(S.claimed.includes(r.id)?'<span class="fact claimed">🎁 Claimed</span>':(giftIds.has(r.id)?'<span class="fact gift">On gift list</span>':''))+(r.desire?'<span class="fact desire">Desire '+esc(r.desire)+'</span>':'')+(r.value_amount!=null?'<span class="fact">From '+money(r.value_amount)+'</span>':'')+(r.any_pressing?'<span class="fact key">Any pressing</span>':(r.catno||r.country||r.year?'<span class="fact key">'+esc([r.catno,r.country,r.year].filter(Boolean).join(' · '))+'</span>':''))+'</div><div class="row"><button class="btn small primary" data-got="'+esc(r.id)+'">I got it</button><button class="btn small" data-open="'+esc(r.id)+'">Details</button><button class="btn small" data-wedit="'+esc(r.id)+'">Edit</button>'+(safeUrl(r.buy_url)?'<a class="btn small" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy ↗</a>':'')+'</div></div></div>').join('')+'</div>'
+      list.map(r=>'<div class="store-item">'+sleeve(r)+'<div class="stack" style="gap:6px"><div><b>'+esc(r.title)+'</b><span class="muted">'+esc(r.artist)+'</span></div><div class="small facts" style="margin:0">'+(S.claimed.includes(r.id)?'<span class="fact claimed">🎁 Claimed</span>':(giftIds.has(r.id)?'<span class="fact gift">On gift list</span>':''))+(r.desire?'<span class="fact desire">Desire '+esc(r.desire)+'</span>':'')+(r.value_amount!=null?'<span class="fact">From '+money(r.value_amount)+'</span>':'')+(r.any_pressing?'<span class="fact key">Any pressing</span>':(r.catno||r.country||r.year?'<span class="fact key">'+esc([r.catno,r.country,r.year].filter(Boolean).join(' · '))+'</span>':''))+'</div><div class="row"><button class="btn small primary" data-got="'+esc(r.id)+'">I got it</button><button class="btn small" data-open="'+esc(r.id)+'">Details</button><button class="btn small" data-wedit="'+esc(r.id)+'">Edit</button>'+(safeUrl(r.buy_url)?'<a class="btn small" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy ↗</a>':'')+'<button class="btn small ghost" data-wdel="'+esc(r.id)+'" style="color:var(--accent-ink)">Remove</button>'+'</div></div></div>').join('')+'</div>'
       :'<div class="empty"><div class="bigdisc"></div><h2>Nothing on the hunt yet</h2><p class="muted">Add the records you’re looking for, and check them on your phone when you’re digging through the bins.</p><button class="btn dark" id="go">♡ Add a record I want</button></div>')+'</div>';
   const wq=$('#wq');if(wq)wq.oninput=e=>{S.wq=e.target.value;const p=e.target.selectionStart;renderWishlist();const n=$('#wq');n.focus();n.setSelectionRange(p,p)};
   const go=$('#go');if(go)go.onclick=()=>openAddFlow({mode:'wanted'});
@@ -1337,6 +1342,7 @@ function renderWishlist(){
   view.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>gotIt(S.records.find(r=>r.id===b.dataset.got)));
   view.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRecord(b.dataset.open));
   view.querySelectorAll('[data-wedit]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.wedit);if(r)openSaveForm(r,{editing:true})});
+  view.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.wdel);if(r)confirmRemove(r)});
 }
 
 /* shelf */
