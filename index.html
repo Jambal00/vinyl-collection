@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-12 07:40">
+<meta name="vc-version" content="2026-12-12 08:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -114,7 +114,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .cr-ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:14px;color:#fff;background:linear-gradient(160deg,#3a3740,#1c1b1f)}.cr-ph span{font-size:13px;opacity:.75}
 .cr-cap{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-height:64px}.cr-cap b{font-size:18px}.cr-cap span{color:var(--muted)}
 .cr-az{display:flex;flex-wrap:wrap;justify-content:center;gap:0;touch-action:none;user-select:none}.cr-az button{border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);min-width:22px;min-height:32px;padding:0 2px;cursor:pointer}.cr-az button.on{color:var(--accent-ink)}
-details.wclaimed{border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+details.wclaimed{border:1px solid var(--line);border-radius:12px;padding:2px 14px;background:var(--surface)}details.wclaimed[open]{padding-bottom:12px}
 details.wclaimed>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-weight:700}
 details.wclaimed>summary::-webkit-details-marker{display:none}
 .wc-t{flex:1}.wc-n{min-width:26px;height:26px;padding:0 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);display:inline-flex;align-items:center;justify-content:center;font-size:14px}
@@ -256,7 +256,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const GRADES=['','M','NM','VG+','VG','G+','G','F','P'];
-const S={user:null,records:LS.get('vc-records',[]),settings:LS.get('vc-settings',{shelf_rule:{order:['artist','year'],ignoreThe:true,variousSection:true},discogs_token:''}),queue:LS.get('vc-queue',[]),tab:LS.get('vc-tab','collection'),claimedOpen:LS.get('vc-claimed-open',false),claimed:LS.get('vc-claimed',[]),filters:{q:'',genre:'',decade:'',sort:'artist'},wq:'',shelfQ:'',focusId:null};
+const S={user:null,records:LS.get('vc-records',[]),settings:LS.get('vc-settings',{shelf_rule:{order:['artist','year'],ignoreThe:true,variousSection:true},discogs_token:''}),queue:LS.get('vc-queue',[]),tab:LS.get('vc-tab','collection'),claimed:LS.get('vc-claimed',[]),filters:{q:'',genre:'',decade:'',sort:'artist'},wq:'',shelfQ:'',focusId:null};
 
 /* ---------- storage & sync (works offline; queues writes) ---------- */
 function persist(){LS.set('vc-records',S.records);LS.set('vc-settings',S.settings);LS.set('vc-queue',S.queue);renderSync()}
@@ -1375,15 +1375,14 @@ function renderWishlist(){
   const open=list.filter(r=>!S.claimed.includes(r.id)),claimed=list.filter(r=>S.claimed.includes(r.id));
   view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Wishlist</h2><span class="row"><span class="muted count">'+all.length+' wanted</span><button class="btn small primary" id="wAdd">+ Add</button><button class="btn small dark" id="shareBtn">Share</button></span></div>'+
     (all.length?'<input type="search" id="wq" placeholder="Search my wishlist" value="'+esc(S.wq)+'" aria-label="Search my wishlist"><p class="small muted">Saved on this phone too, so it opens even with no signal in the store. Your gift list is your top 10 records that have a buy link'+(noLink?'; the '+noLink+' without a link are just for you':'')+'.</p><div class="list">'+
+      (claimed.length?'<details class="wclaimed" id="wClaimed"'+(q&&!open.length?' open':'')+'><summary><span class="wc-t">🎁 Claimed by family</span><span class="wc-n">'+claimed.length+'</span><span class="wc-chev" aria-hidden="true">›</span></summary><p class="small muted">Someone’s getting you these, so don’t buy them yourself. They stay here until you tap “I got it”.</p><div class="list">'+claimed.map(card).join('')+'</div></details>':'')+
       (open.length?'<div class="list">'+open.map(card).join('')+'</div>':(claimed.length&&!q?'<p class="muted">Everything on your wishlist has been claimed.</p>':''))+
-      (claimed.length?'<details class="wclaimed" id="wClaimed"'+(S.claimedOpen||(q&&!open.length)?' open':'')+'><summary><span class="wc-t">🎁 Claimed by family</span><span class="wc-n">'+claimed.length+'</span><span class="wc-chev" aria-hidden="true">›</span></summary><p class="small muted">Someone’s getting you these, so don’t buy them yourself. They stay here until you tap “I got it”.</p><div class="list">'+claimed.map(card).join('')+'</div></details>':'')+
       (q&&!list.length?'<p class="muted">Nothing on your wishlist matches “'+esc(S.wq)+'”.</p>':'')+'</div>'
       :'<div class="empty"><div class="bigdisc"></div><h2>Nothing on the hunt yet</h2><p class="muted">Add the records you’re looking for, and check them on your phone when you’re digging through the bins.</p><button class="btn dark" id="go">♡ Add a record I want</button></div>')+'</div>';
   const wq=$('#wq');if(wq)wq.oninput=e=>{S.wq=e.target.value;const p=e.target.selectionStart;renderWishlist();const n=$('#wq');n.focus();n.setSelectionRange(p,p)};
   const go=$('#go');if(go)go.onclick=()=>openAddFlow({mode:'wanted'});
   const wa=$('#wAdd');if(wa)wa.onclick=()=>openAddFlow({mode:'wanted'});
   $('#shareBtn').onclick=openShare;
-  const wc=$('#wClaimed');if(wc)wc.ontoggle=()=>{if(!S.wq){S.claimedOpen=wc.open;LS.set('vc-claimed-open',wc.open)}};
   view.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>gotIt(S.records.find(r=>r.id===b.dataset.got)));
   view.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRecord(b.dataset.open));
   view.querySelectorAll('[data-wedit]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.wedit);if(r)openSaveForm(r,{editing:true})});
