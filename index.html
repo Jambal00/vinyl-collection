@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-12 07:15">
+<meta name="vc-version" content="2026-12-12 07:30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -35,7 +35,7 @@ html{background:var(--surface)}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);-webkit-tap-highlight-color:transparent;position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column}
 #update-pill{position:fixed;z-index:70;left:50%;transform:translateX(-50%);top:calc(var(--top) + 74px);background:#1a1a1a;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:600 13px var(--body);box-shadow:0 4px 14px rgba(0,0,0,.28);white-space:nowrap;cursor:pointer}
 #scroller{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.sheet-bg{overscroll-behavior:none}.sheet{overscroll-behavior:contain}
+.sheet-bg{overscroll-behavior:none}.sheet{overscroll-behavior:contain;overflow-x:hidden}.sheet>*,#results>*,#pane>*{min-width:0;max-width:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:var(--display);margin:0;line-height:1.08;text-wrap:balance}
 h2{font-size:28px}h3{font-size:20px}
@@ -145,11 +145,11 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent)}
 .empty{text-align:center;padding:40px 16px;display:flex;flex-direction:column;gap:12px;align-items:center}
 .empty .bigdisc{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--accent) 0 18%,#111 19% 22%,#2b2b2b 23% 45%,#111 46% 48%,#2b2b2b 49% 100%);box-shadow:var(--shadow)}
 .list{display:flex;flex-direction:column;gap:10px}
-.cand{display:grid;grid-template-columns:72px 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;text-align:left;width:100%}
+.cand{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;text-align:left;width:100%}
 .cand .sleeve{width:72px}
 .cand b{font:700 17px/1.15 var(--display);display:block}
 .facts{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
-.fact{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap;color:var(--muted)}
+.fact{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:normal;overflow-wrap:anywhere;max-width:100%;color:var(--muted)}
 .fact.gift{border-color:var(--ok);color:var(--ok);font-weight:700}
 .fact.claimed{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:700}
 .fact.desire{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
@@ -320,6 +320,7 @@ async function dg(path){
 const credit=ac=>(ac||[]).map(a=>(a.name||a.artist?.name||'')+(a.joinphrase||'')).join('').trim();
 const dgName=n=>String(n||'').replace(/\s\(\d+\)$/,'').replace(/\*$/,'');
 const cap=s=>String(s||'').replace(/\b\w/g,c=>c.toUpperCase());
+const normT=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\s*[\(\[][^\)\]]*(remaster|edition|deluxe|version|mono|stereo|anniversary|reissue)[^\)\]]*[\)\]]/g,'').replace(/^the\s+/,'').replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
 function mbCand(r){
   const li=(r['label-info']||[])[0]||{};const rg=r['release-group']||{};
   return {source:'musicbrainz',id:r.id,rgid:rg.id,title:r.title,artist:credit(r['artist-credit']),year:parseInt((r.date||'').slice(0,4))||null,country:r.country||'',label:li.label?.name||'',catno:li['catalog-number']||'',barcode:r.barcode||'',
@@ -1205,14 +1206,14 @@ function openAddFlow(opts){
 
   const busy=t=>{results.innerHTML='<div class="row"><span class="spinner"></span>'+esc(t)+'</div>'};
   async function lookupBarcode(code){
-    stopScan();const local=findByBarcode(code).filter(r=>!o.fix||r.id!==o.fix.id);
+    showAll=false;stopScan();const local=findByBarcode(code).filter(r=>!o.fix||r.id!==o.fix.id);
     busy('Looking up '+code+'…');
     const {cands,errs}=await searchBarcode(code);
     if(!cands.length&&!errs.length)o.myCode=code;
     showCands(cands,errs,{code,local});
   }
-  async function lookupText(a,t){busy('Searching for '+[a,t].filter(Boolean).join(' — ')+'…');const {cands,errs}=await searchText(a,t);showCands(cands,errs,{a,t})}
-  let vinylOnly=true,country='';
+  async function lookupText(a,t){showAll=false;busy('Searching for '+[a,t].filter(Boolean).join(' — ')+'…');const {cands,errs}=await searchText(a,t);showCands(cands,errs,{a,t})}
+  let vinylOnly=true,country='',showAll=false;
   function showCands(cands,errs,ctx){
     const off=errs.some(e=>e==='offline');
     let head='';
@@ -1246,12 +1247,34 @@ function openAddFlow(opts){
       results.querySelector('#toManual2').onclick=()=>{o.prefill.barcode=ctx.code||'';setMode('manual')};
       bindFromWish();
     };
-    draw();
+    /* Wishlist: one card per album, added as any pressing. The pressing list is one tap away. */
+    const albumKey=c=>(normT(c.artist)+'|'+normT(c.title));
+    const drawAlbums=()=>{
+      const groups=new Map();
+      cands.forEach(c=>{const k=albumKey(c);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c)});
+      const albums=[...groups.values()].map(g=>{
+        const vin=g.filter(c=>/vinyl|lp|"/i.test(c.format));
+        const pool=vin.length?vin:g;
+        const rep=pool.find(c=>c.source==='musicbrainz'&&c.rgid)||pool.find(c=>c.source==='musicbrainz')||pool[0];
+        const yrs=g.map(c=>c.year).filter(Boolean);
+        return {g,rep,year:yrs.length?Math.min(...yrs):null,n:g.length};
+      }).sort((a,b)=>b.n-a.n||(a.year||9999)-(b.year||9999));
+      results.innerHTML=head+'<div class="row" style="justify-content:space-between"><b>'+albums.length+' album'+(albums.length===1?'':'s')+'</b><span class="small muted">Tap one to add it</span></div>'+
+        '<div class="list">'+albums.map((a,i)=>'<button class="cand" data-al="'+i+'">'+sleeve({...a.rep,thumb:a.rep.thumbAlt||a.rep.thumb,thumbAlt:a.rep.thumb})+'<div><b>'+esc(a.rep.title)+'</b><span class="muted small">'+esc(a.rep.artist)+'</span><div class="facts">'+(a.year?'<span class="fact">'+a.year+'</span>':'')+'<span class="fact">Any pressing</span></div></div></button>').join('')+'</div>'+
+        '<button class="btn ghost block" id="showAll">Want a specific pressing? Show all pressings</button>'+
+        '<button class="btn ghost block" id="toManual2">None of these, add it by hand</button>';
+      results.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{const a=albums[+b.dataset.al];pick(a.rep,true,{album:true,year:a.year})});
+      results.querySelector('#showAll').onclick=()=>{showAll=true;draw()};
+      results.querySelector('#toManual2').onclick=()=>{o.prefill.barcode=ctx.code||'';o.prefill.artist=ctx.a||o.prefill.artist;o.prefill.title=ctx.t||o.prefill.title;setMode('manual')};
+      bindFromWish();
+    };
+    if(o.mode==='wanted'&&!o.fix&&!showAll)drawAlbums();else draw();
     function bindFromWish(){const fw=results.querySelector('#fromWish');if(fw)fw.onclick=()=>gotIt(ctx.local[0])}
   }
-  async function pick(c,confirmed){
+  async function pick(c,confirmed,al){
     busy('Getting cover art and tracklist…');
-    let d;try{d=await fetchDetails(c)}catch(e){results.innerHTML='<div class="notice err">'+(e.message==='offline'?'Lost the connection while fetching details.':esc(e.message))+' <button class="btn small" id="retry">Try again</button></div>';results.querySelector('#retry').onclick=()=>pick(c,confirmed);return}
+    let d;try{d=await fetchDetails(c)}catch(e){results.innerHTML='<div class="notice err">'+(e.message==='offline'?'Lost the connection while fetching details.':esc(e.message))+' <button class="btn small" id="retry">Try again</button></div>';results.querySelector('#retry').onclick=()=>pick(c,confirmed,al);return}
+    if(al&&al.album){d={...d,catno:'',barcode:'',country:'',label:d.label||'',year:al.year||d.year,any_pressing:true};if(d.cover_alt_url){const f=d.cover_url;d.cover_url=d.cover_alt_url;d.cover_alt_url=f}}
     const base=o.fix||{};
     const rec=Object.assign({},base,d,{id:base.id||uuid(),status:o.mode==='wanted'?'wanted':'owned',desire:base.desire??null,buy_url:base.buy_url??null,any_pressing:base.any_pressing??(o.mode==='wanted'),pressing_confirmed:confirmed,created_at:base.created_at||new Date().toISOString()});
     if(!rec.barcode&&o.prefill.barcode)rec.barcode=o.prefill.barcode;
