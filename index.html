@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-11 10:00">
+<meta name="vc-version" content="2026-12-12 07:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -1171,7 +1171,7 @@ function renderAdd(){
 function openAddFlow(opts){
   const o=Object.assign({mode:'owned',prefill:{}},opts);
   const title=o.fix?(o.fromWish?'Which pressing did you find?':o.keepStatus?'Find the cover':'Fix the pressing'):(o.mode==='wanted'?'Add to my wishlist':'Add to my collection');
-  const startWith=o.prefill.artist||o.prefill.title?'search':'scan';
+  const startWith=o.code?'scan':(o.prefill.artist||o.prefill.title||(o.mode==='wanted'&&!o.fix)?'search':'scan');
   const sh=openSheet('<div class="sheet-head"><h2>'+esc(title)+'</h2><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
     '<div class="seg" role="group" aria-label="How to find it"><button data-m="scan">Scan</button><button data-m="search">Search</button><button data-m="manual">By hand</button></div><div id="pane" class="stack"></div><div id="results" class="stack"></div>');
   sh.querySelector('#x').onclick=closeSheet;
@@ -1285,6 +1285,7 @@ function openAddFlow(opts){
     openRecord(rec.id);
   }
   setMode(startWith==='search'?'search':'scan');
+  if(o.code){const u=sh.querySelector('#upc');if(u)u.value=o.code;lookupBarcode(o.code)}
 }
 function openSaveForm(rec,opt){
   opt=opt||{};const owned=rec.status==='owned';const dup=owned?ownedMatch(rec):[];
@@ -1332,12 +1333,13 @@ function renderWishlist(){
   const giftIds=new Set(all.filter(r=>safeUrl(r.buy_url)&&!S.claimed.includes(r.id)).sort((a,b)=>(b.desire||0)-(a.desire||0)||String(a.created_at).localeCompare(String(b.created_at))).slice(0,10).map(r=>r.id));
   const noLink=all.filter(r=>!safeUrl(r.buy_url)).length;const q=S.wq.toLowerCase();
   const list=all.filter(r=>!q||(r.title+' '+r.artist).toLowerCase().includes(q)).sort((a,b)=>(b.desire||0)-(a.desire||0)||artistKey(a.artist,{ignoreThe:true}).localeCompare(artistKey(b.artist,{ignoreThe:true})));
-  view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Wishlist</h2><span class="row"><span class="muted count">'+all.length+' wanted</span><button class="btn small dark" id="shareBtn">Share</button></span></div>'+
+  view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Wishlist</h2><span class="row"><span class="muted count">'+all.length+' wanted</span><button class="btn small primary" id="wAdd">+ Add</button><button class="btn small dark" id="shareBtn">Share</button></span></div>'+
     (all.length?'<input type="search" id="wq" placeholder="Search my wishlist" value="'+esc(S.wq)+'" aria-label="Search my wishlist"><p class="small muted">Saved on this phone too, so it opens even with no signal in the store. Your gift list is your top 10 records that have a buy link'+(noLink?'; the '+noLink+' without a link are just for you':'')+'.</p><div class="list">'+
       list.map(r=>'<div class="store-item">'+sleeve(r)+'<div class="stack" style="gap:6px"><div><b>'+esc(r.title)+'</b><span class="muted">'+esc(r.artist)+'</span></div><div class="small facts" style="margin:0">'+(S.claimed.includes(r.id)?'<span class="fact claimed">🎁 Claimed</span>':(giftIds.has(r.id)?'<span class="fact gift">On gift list</span>':''))+(r.desire?'<span class="fact desire">Desire '+esc(r.desire)+'</span>':'')+(r.value_amount!=null?'<span class="fact">From '+money(r.value_amount)+'</span>':'')+(r.any_pressing?'<span class="fact key">Any pressing</span>':(r.catno||r.country||r.year?'<span class="fact key">'+esc([r.catno,r.country,r.year].filter(Boolean).join(' · '))+'</span>':''))+'</div><div class="row"><button class="btn small primary" data-got="'+esc(r.id)+'">I got it</button><button class="btn small" data-open="'+esc(r.id)+'">Details</button><button class="btn small" data-wedit="'+esc(r.id)+'">Edit</button>'+(safeUrl(r.buy_url)?'<a class="btn small" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy ↗</a>':'')+'<button class="btn small ghost" data-wdel="'+esc(r.id)+'" style="color:var(--accent-ink)">Remove</button>'+'</div></div></div>').join('')+'</div>'
       :'<div class="empty"><div class="bigdisc"></div><h2>Nothing on the hunt yet</h2><p class="muted">Add the records you’re looking for, and check them on your phone when you’re digging through the bins.</p><button class="btn dark" id="go">♡ Add a record I want</button></div>')+'</div>';
   const wq=$('#wq');if(wq)wq.oninput=e=>{S.wq=e.target.value;const p=e.target.selectionStart;renderWishlist();const n=$('#wq');n.focus();n.setSelectionRange(p,p)};
   const go=$('#go');if(go)go.onclick=()=>openAddFlow({mode:'wanted'});
+  const wa=$('#wAdd');if(wa)wa.onclick=()=>openAddFlow({mode:'wanted'});
   $('#shareBtn').onclick=openShare;
   view.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>gotIt(S.records.find(r=>r.id===b.dataset.got)));
   view.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRecord(b.dataset.open));
@@ -1384,7 +1386,10 @@ function renderCheck(){
     '<form id="fCt" class="toolbar"><input type="search" id="ct" placeholder="Or search by artist or title" aria-label="Search by artist or title"><button class="btn">Check</button></form><p id="cmsg" class="small muted"></p><div id="cres" class="stack"></div></div>';
   const res=$('#cres');
   const show=(matches,label)=>{
-    if(!matches.length){res.innerHTML='<div class="result-big card"><b>Not in your lists</b><span class="muted">'+esc(label)+'</span><div class="row" style="justify-content:center"><button class="btn small" id="lk">Look it up</button></div></div>';$('#lk').onclick=()=>openAddFlow({mode:'owned',prefill:/^\d+$/.test(label)?{barcode:label}:{title:label}});return}
+    if(!matches.length){res.innerHTML='<div class="result-big card"><b>Not in your lists</b><span class="muted">'+esc(label)+'</span><div class="row" style="justify-content:center"><button class="btn small primary" id="lkW">♡ Add to wishlist</button><button class="btn small" id="lkO">I bought it</button></div></div>';
+      const isCode=/^\d{8,14}$/.test(label);
+      $('#lkW').onclick=()=>openAddFlow(isCode?{mode:'wanted',code:label}:{mode:'wanted',prefill:{title:label}});
+      $('#lkO').onclick=()=>openAddFlow(isCode?{mode:'owned',code:label}:{mode:'owned',prefill:{title:label}});return}
     res.innerHTML=matches.map(r=>'<div class="result-big" style="background:'+(r.status==='wanted'?'var(--ok-soft);color:var(--ok)':'var(--warn-soft);color:var(--warn)')+'"><span class="eyebrow" style="color:inherit">'+(r.status==='wanted'?(S.claimed.includes(r.id)?'On your wishlist · 🎁 someone’s getting you this, so don’t buy it':'On your wishlist'):'You already own this')+'</span><b>'+esc(r.artist)+' — '+esc(r.title)+'</b><span>'+esc([r.catno,r.country,r.year].filter(Boolean).join(' · ')||(r.any_pressing?'Any pressing':''))+'</span><div class="row" style="justify-content:center">'+(r.status==='wanted'?'<button class="btn small primary" data-got="'+esc(r.id)+'">I got it</button>':'')+'<button class="btn small" data-open="'+esc(r.id)+'">Details</button></div></div>').join('');
     res.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>gotIt(S.records.find(r=>r.id===b.dataset.got)));
     res.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRecord(b.dataset.open));
