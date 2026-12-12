@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-12 07:05">
+<meta name="vc-version" content="2026-12-12 07:15">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -34,7 +34,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-ac
 html{background:var(--surface)}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);-webkit-tap-highlight-color:transparent;position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column}
 #update-pill{position:fixed;z-index:70;left:50%;transform:translateX(-50%);top:calc(var(--top) + 74px);background:#1a1a1a;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:600 13px var(--body);box-shadow:0 4px 14px rgba(0,0,0,.28);white-space:nowrap;cursor:pointer}
-#scroller{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#scroller{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet-bg{overscroll-behavior:none}.sheet{overscroll-behavior:contain}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:var(--display);margin:0;line-height:1.08;text-wrap:balance}
 h2{font-size:28px}h3{font-size:20px}
@@ -719,6 +720,14 @@ function openSheet(html,onClose){
 }
 function closeSheet(){stopScan();sheetRoot.innerHTML='';if(sheetRoot._onClose){const f=sheetRoot._onClose;sheetRoot._onClose=null;f()}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetRoot.firstChild)closeSheet()});
+/* Keep the screen fixed like an app: no pinch zoom, and put the page back when the keyboard closes. */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
+const pin=()=>{if(!typing()&&(window.scrollY||window.scrollX||document.documentElement.scrollTop||document.body.scrollTop)){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}};
+document.addEventListener('focusout',()=>setTimeout(pin,80));
+window.addEventListener('scroll',()=>{if(!typing())pin()},{passive:true});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(pin,80));
 const facts=c=>[c.year&&['Year',c.year],c.country&&['Country',c.country],c.label&&['Label',c.label],c.catno&&['Cat #',c.catno],c.format&&['Format',c.format],c.barcode&&['Barcode',c.barcode]].filter(Boolean);
 function factChips(c){return '<div class="facts">'+facts(c).map(([k,v])=>'<span class="fact'+(k==='Cat #'||k==='Country'?' key':'')+'">'+esc(k==='Year'||k==='Country'?v:(k+' '+v))+'</span>').join('')+'</div>'}
 const genresAll=()=>[...new Set(S.records.filter(r=>r.status==='owned').flatMap(r=>r.genres||[]))].sort();
@@ -1244,7 +1253,7 @@ function openAddFlow(opts){
     busy('Getting cover art and tracklist…');
     let d;try{d=await fetchDetails(c)}catch(e){results.innerHTML='<div class="notice err">'+(e.message==='offline'?'Lost the connection while fetching details.':esc(e.message))+' <button class="btn small" id="retry">Try again</button></div>';results.querySelector('#retry').onclick=()=>pick(c,confirmed);return}
     const base=o.fix||{};
-    const rec=Object.assign({},base,d,{id:base.id||uuid(),status:o.mode==='wanted'?'wanted':'owned',desire:base.desire??null,buy_url:base.buy_url??null,any_pressing:base.any_pressing??false,pressing_confirmed:confirmed,created_at:base.created_at||new Date().toISOString()});
+    const rec=Object.assign({},base,d,{id:base.id||uuid(),status:o.mode==='wanted'?'wanted':'owned',desire:base.desire??null,buy_url:base.buy_url??null,any_pressing:base.any_pressing??(o.mode==='wanted'),pressing_confirmed:confirmed,created_at:base.created_at||new Date().toISOString()});
     if(!rec.barcode&&o.prefill.barcode)rec.barcode=o.prefill.barcode;
     openSaveForm(rec,{fromWish:o.fromWish,base:o.fix});
   }
@@ -1304,7 +1313,7 @@ function openSaveForm(rec,opt){
        (!(rec.genres||[]).length?'<label class="f">Genre (for sorting)<input type="text" name="genre" list="genres" placeholder="e.g. Rock, Jazz, Soul"></label><datalist id="genres">'+genresAll().map(g=>'<option>'+esc(g)+'</option>').join('')+'</datalist>':''))+
     (owned?'<div class="grid2"><label class="f">Record condition<select name="condition_media">'+GRADES.map(g=>'<option'+(g===(rec.condition_media||'')?' selected':'')+'>'+g+'</option>').join('')+'</select></label><label class="f">Sleeve condition<select name="condition_sleeve">'+GRADES.map(g=>'<option'+(g===(rec.condition_sleeve||'')?' selected':'')+'>'+g+'</option>').join('')+'</select></label>'+
       '<label class="f">Where I bought it<input type="text" name="bought_where" value="'+esc(rec.bought_where||'')+'" placeholder="Store, website, gift…"></label><label class="f">What I paid ($)<input type="number" step="0.01" inputmode="decimal" name="price_paid" value="'+esc(rec.price_paid??'')+'"></label></div>'
-      :'<div class="grid2"><label class="f">Desire (1–10)<select name="desire"><option value="">—</option>'+[10,9,8,7,6,5,4,3,2,1].map(n=>'<option'+(n===rec.desire?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="f">Buy link<input type="url" name="buy_url" inputmode="url" placeholder="https://…" value="'+esc(rec.buy_url||'')+'"></label></div><label class="chk"><input type="checkbox" name="any_pressing"'+(rec.any_pressing?' checked':'')+'>Any pressing is fine</label>')+
+      :'<div class="grid2"><label class="f">Desire (1–10)<select name="desire"><option value="">—</option>'+[10,9,8,7,6,5,4,3,2,1].map(n=>'<option'+(n===rec.desire?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="f">Buy link<input type="url" name="buy_url" inputmode="url" placeholder="https://…" value="'+esc(rec.buy_url||'')+'"></label></div><label class="chk"><input type="checkbox" name="any_pressing"'+((rec.any_pressing??(!opt.editing&&rec.status==='wanted'))?' checked':'')+'>Any pressing is fine</label>')+
     '<label class="chk"><input type="checkbox" name="compilation"'+(rec.compilation?' checked':'')+'>Soundtrack or compilation</label>'+
     (rec.status==='wanted'?'':'<label class="f">Shelf section<select name="shelf_section">'+[['','Automatic'+(autoSpecial(rec)?' ('+(autoSpecial(rec)==='holiday'?HOLIDAY:COMEDY)+')':' (with the artist)')],['main','With the artist'],['holiday',HOLIDAY],['comedy',COMEDY]].map(o=>'<option value="'+o[0]+'"'+((rec.shelf_section||'')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>')+
     '<label class="f">Notes<textarea name="notes" placeholder="Anything worth remembering">'+esc(rec.notes||'')+'</textarea></label>'+
