@@ -47,6 +47,23 @@ async function findBack(r: any, owner: string, wantCandidates: boolean, tokCache
       }
     } catch { /* fall through to Discogs */ }
   }
+  // 1b. Another pressing of the same album on the Cover Art Archive (vinyl first, same country first)
+  if (!out.url && r.release_group_id) {
+    try {
+      const res = await fetch("https://musicbrainz.org/ws/2/release?release-group=" + r.release_group_id + "&inc=media&fmt=json&limit=100", { headers: { ...UA, Accept: "application/json" } });
+      if (res.ok) {
+        const j = await res.json();
+        const vin = (x: any) => (x.media || []).some((m: any) => /vinyl/i.test(m.format || ""));
+        const list = (j.releases || []).filter((x: any) => x["cover-art-archive"]?.back && x.id !== mb)
+          .sort((a: any, b: any) => (Number(vin(b)) - Number(vin(a))) || (Number(b.country === r.country) - Number(a.country === r.country)));
+        const pick = list.find(vin);
+        if (pick) {
+          const c = await fetch("https://coverartarchive.org/release/" + pick.id + "/", { headers: UA });
+          if (c.ok) { const cj = await c.json(); const im = (cj.images || []).find((i: any) => i.back); if (im) out = { url: https(im.thumbnails?.["500"] || im.thumbnails?.large || im.image), full: https(im.image), src: "Cover Art Archive" }; }
+        }
+      }
+    } catch { /* fall through */ }
+  }
   // 2. Discogs, skipping photos that look like the front
   const dgid = r.discogs_release_id || (r.source === "discogs" ? r.source_id : null);
   if ((!out.url || wantCandidates) && dgid) {
@@ -74,13 +91,35 @@ async function findBack(r: any, owner: string, wantCandidates: boolean, tokCache
   return { out, candidates };
 }
 const save = (r: any, owner: string, out: any) => db.from("vc_records").update({ back_url: out.url, back_full: out.full, back_src: out.src, back_checked_at: new Date().toISOString() }).eq("id", r.id).eq("owner", owner);
-const COLS = "id,owner,title,cover_url,source,source_id,discogs_release_id";
+const COLS = "id,owner,title,artist,country,cover_url,source,source_id,discogs_release_id,discogs_master_id,release_group_id";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const body = await req.json().catch(() => ({}));
   const tokCache = new Map<string, string>();
   const cron = req.headers.get("x-cron-secret");
+  if (cron && body.peek) {
+    const { data } = await db.from("vc_internal").select("v").eq("k", "cron_secret").maybeSingle();
+    if (!data || data.v !== cron) return json({ ok: false }, 401);
+    const { data: recs } = await db.from("vc_records").select(COLS).in("id", body.peek as string[]);
+    const res: any[] = [];
+    for (const r of recs || []) {
+      const { data: st } = await db.from("vc_settings").select("discogs_token").eq("owner", r.owner).maybeSingle();
+      const tok = st?.discogs_token; if (!tok) { res.push({ t: r.title, err: "no token" }); continue; }
+      const q = (path: string) => fetch("https://api.discogs.com/" + path + (path.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(tok), { headers: UA }).then((x) => x.ok ? x.json() : null);
+      let master = (body.master || {})[r.id] || r.discogs_master_id;
+      if (!master && (body.release || {})[r.id]) { const rel0 = await q("releases/" + body.release[r.id]); master = rel0?.master_id; }
+      if (!master) { const sr = await q("database/search?type=master&artist=" + encodeURIComponent(r.artist) + "&release_title=" + encodeURIComponent(r.title)); master = sr?.results?.[0]?.id; }
+      const vers = master ? await q("masters/" + master + "/versions?format=Vinyl&per_page=8") : null;
+      const out: any[] = [];
+      for (const v of (vers?.versions || []).slice(0, 8)) {
+        const rel = await q("releases/" + v.id);
+        out.push({ id: v.id, title: v.title, country: v.country, year: v.released, fmt: v.format, images: (rel?.images || []).map((i: any) => ({ type: i.type, uri: i.uri, thumb: i.uri150 })) });
+      }
+      res.push({ t: r.title, master, versions: out });
+    }
+    return json(res);
+  }
   if (cron) { // batch: records never checked (or all with redo:true), oldest first, ~50s budget
     const { data } = await db.from("vc_internal").select("v").eq("k", "cron_secret").maybeSingle();
     if (!data || data.v !== cron) return json({ ok: false }, 401);
