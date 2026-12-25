@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
     const { data } = await db.from("vc_internal").select("v").eq("k", "cron_secret").maybeSingle();
     if (!data || data.v !== cron) return json({ ok: false }, 401);
     let q = db.from("vc_records").select(COLS).eq("status", "owned").order("created_at").limit(60);
-    if (!body.redo) q = q.is("back_checked_at", null); else q = q.or("back_src.is.null,back_src.neq.picked");
+    if (!body.redo) q = q.is("back_checked_at", null); else q = q.or("back_src.is.null,and(back_src.neq.picked,back_src.neq.photo)");
     const { data: list } = await q;
     const done: any[] = []; const end = Date.now() + 50000;
     for (const r of list || []) { if (Date.now() > end) break; const { out, candidates } = await findBack(r, r.owner, false, tokCache); await save(r, r.owner, out); done.push({ t: r.title, src: out.src, n: candidates.length, d: candidates.map((c: any) => c.d) }); }
@@ -135,7 +135,8 @@ Deno.serve(async (req) => {
   if (!u?.user) return json({ ok: false, reason: "auth" }, 401);
   const { data: r } = await db.from("vc_records").select(COLS).eq("id", String(body.id || "")).eq("owner", u.user.id).maybeSingle();
   if (!r) return json({ ok: false, reason: "missing" }, 404);
+  const { data: cur } = await db.from("vc_records").select("back_src").eq("id", r.id).maybeSingle();
   const { out, candidates } = await findBack(r, u.user.id, !!body.candidates, tokCache);
-  if (!body.candidates) await save(r, u.user.id, out);
+  if (!body.candidates && cur?.back_src !== "photo") await save(r, u.user.id, out);
   return json({ ok: true, ...out, candidates: body.candidates ? candidates : undefined });
 });

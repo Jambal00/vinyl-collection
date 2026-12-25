@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-25 16:00">
+<meta name="vc-version" content="2026-12-25 16:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -134,6 +134,8 @@ details.wclaimed>p{margin:0 0 10px}details.wclaimed .store-item .sleeve{opacity:
 .spotline{display:flex;align-items:center;gap:12px;width:100%;background:var(--deck);color:#fff;border:0;border-radius:14px;padding:12px 16px;font:inherit;text-align:left;cursor:pointer}
 .spotline .big{font-family:var(--display);font-size:26px;font-weight:700}.spotline-t{flex:1;display:flex;flex-direction:column;font-size:14px;line-height:1.3}.spotline-t span{opacity:.8}
 .flip-bar .dots{display:inline-flex;gap:5px;margin-right:8px;vertical-align:middle}.flip-bar .dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.flip-bar .dots i.on{width:16px;background:var(--ink)}
+.snap-prev{display:flex;justify-content:center}.snap-frame{width:100%;max-width:320px;background:var(--deck);border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.snap-frame img{width:100%;height:auto;display:block}.snap-frame.sq{aspect-ratio:1}.snap-frame.sq img{width:100%;height:100%;object-fit:cover}
 .sortline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-4px}.sortline b{color:var(--ink,inherit);font-weight:600}.linkbtn{border:0;background:none;padding:0 2px;min-height:36px;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,#b3341b);cursor:pointer;white-space:nowrap}
 .vlink{width:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.vlink:hover{background:#0000000a}.chev{font-size:14px;font-weight:600;white-space:nowrap;color:var(--accent-ink,inherit)}
 .vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vstats>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.vstats b{font-size:20px}
@@ -1099,7 +1101,7 @@ function spotHTML(id){const s=spotOf(id);if(!s)return '';
   return '<div class="spot"><span class="eyebrow" style="color:#ffffffaa">On the shelf</span><span class="big">#'+s.pos+' of '+s.total+'</span><span>'+esc(s.section)+' · '+s.secPos+' of '+s.secTotal+' in this section</span><span class="between">'+
     (s.before&&s.after?'Between <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b> and <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':s.before?'After <b>'+esc(s.before.artist)+' — '+esc(s.before.title)+'</b>, at the end':s.after?'First, before <b>'+esc(s.after.artist)+' — '+esc(s.after.title)+'</b>':'The only record on the shelf')+'</span></div>'}
 /* ---------- Back cover: Cover Art Archive first, then Discogs ---------- */
-const backSrcName=s=>s==='picked'?'your pick':(s||'');
+const backSrcName=s=>s==='picked'?'your pick':s==='photo'?'your photo':(s||'');
 async function vcBack(body){const {data:{session}}=await sb.auth.getSession();if(!session)return null;
   const res=await fetch(SUPABASE_URL+'/functions/v1/vc-back',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify(body)});
   return res.ok?res.json():null}
@@ -1135,7 +1137,7 @@ function bindFlip(sh,r){
   const inner=flip.querySelector('.flip-in');let has=false,full='',src='',deg=0;
   const setDeg=(d,anim)=>{deg=d;inner.style.transition=anim?'':'none';inner.style.transform='rotateY('+d+'deg)';
     const on=Math.round(d/180)%2!==0;flip.classList.toggle('on',on);flip.querySelector('.flip-back').setAttribute('aria-hidden',on?'false':'true');
-    if(anim&&has){note.innerHTML=on?(src==='your pick'?'Your pick':'From '+esc(src))+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):hint}};
+    if(anim&&has){note.innerHTML=on?(src==='your pick'?'Your pick':src==='your photo'?'Your photo':'From '+esc(src))+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):hint}};
   const hint='<span class="dots" aria-hidden="true"><i class="on"></i><i></i></span>Swipe for the back';
   const toggle=dir=>{if(!has)return;setDeg(deg+(dir||1)*180,true)};
   btn.onclick=()=>toggle(1);const bpo=sh.querySelector('#bpOpen');if(bpo)bpo.onclick=()=>openBackPicker(r);
@@ -1193,9 +1195,61 @@ function recordMenu(r){
   if(!owned&&safeUrl(r.buy_url)&&!S.claimed.includes(r.id))items.push({label:'Buy it',sub:'Opens the shop',href:r.buy_url});
   if(owned&&!r.not_on_discogs)items.push({label:'Wrong pressing? Match by runout',sub:'Check the dead-wax code against Discogs',run:()=>openMatcher(r,{recheck:true})});
   items.push({label:'Find a better cover',sub:'Wrong or missing front cover',run:()=>openAddFlow(cover)});
+  items.push({label:'Take a photo of the back',sub:'Use your camera or a photo you already have',run:()=>snapBack(r)});
+  if(r.back_src==='photo')items.push({label:'Remove my photo of the back',sub:'Go back to finding one online',run:()=>removeBackPhoto(r)});
   if(owned&&(r.discogs_release_id||r.source_id))items.push({label:'Pick a different back',sub:'From this pressing’s photos',run:()=>openBackPicker(r)});
   items.push({label:owned?'Remove from collection':'Remove from wishlist',sub:'Asks first',danger:true,run:()=>confirmRemove(r,null)});
   actionSheet(r.title,items,back);
+}
+/* ---------- Snap the back: your own photo, shrunk on the phone, kept in your account ---------- */
+const photoPath=u=>{const m=String(u||'').match(/\/storage\/v1\/object\/public\/vc-photos\/(.+)$/);return m?decodeURIComponent(m[1]):null};
+function snapBack(r){
+  closeSheet();
+  if(!navigator.onLine){toast('You’re offline. Try again when you have a connection.');openRecord(r.id);return}
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f){openRecord(r.id);return}
+    try{const img=await loadPhoto(f);previewBack(r,img)}catch(e){toast('Couldn’t open that photo. Try another one.');openRecord(r.id)}};
+  inp.addEventListener('cancel',()=>{inp.remove();openRecord(r.id)});
+  inp.click();
+}
+function loadPhoto(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
+function shrinkPhoto(img,square){
+  const w=img.naturalWidth,h=img.naturalHeight,side=Math.min(w,h);
+  const sx=square?(w-side)/2:0,sy=square?(h-side)/2:0,sw=square?side:w,sh=square?side:h;
+  const k=Math.min(1,1200/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);
+  return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',0.85));
+}
+function previewBack(r,img){
+  let square=Math.abs(img.naturalWidth-img.naturalHeight)/Math.max(img.naturalWidth,img.naturalHeight)>0.04;
+  const sh=openSheet('<div class="sheet-head"><div style="flex:1"><span class="eyebrow">Back of '+esc(r.title)+'</span><h2>Use this photo?</h2></div><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
+    '<div class="snap-prev"><div class="snap-frame" id="snapF"><img src="'+img.src+'" alt="Your photo of the back"></div></div>'+
+    '<div class="seg" role="group" aria-label="Framing" style="margin-top:12px"><button data-fit="sq" aria-pressed="'+square+'">Square crop</button><button data-fit="all" aria-pressed="'+(!square)+'">Whole photo</button></div>'+
+    '<p class="small muted">Square crop trims the edges evenly. Line the record up in the middle of the photo for the best fit.</p>'+
+    '<div class="row"><button class="btn primary" id="snapUse">Use this photo</button><button class="btn" id="snapAgain">Take another</button></div>');
+  const frame=sh.querySelector('#snapF');const set=()=>{frame.classList.toggle('sq',square);sh.querySelectorAll('[data-fit]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.fit==='sq')===square)))};set();
+  sh.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>{square=b.dataset.fit==='sq';set()});
+  sh.querySelector('#x').onclick=()=>{closeSheet();openRecord(r.id)};
+  sh.querySelector('#snapAgain').onclick=()=>snapBack(r);
+  sh.querySelector('#snapUse').onclick=async()=>{const b=sh.querySelector('#snapUse');b.disabled=true;b.textContent='Saving…';
+    try{
+      const blob=await shrinkPhoto(img,square);
+      const path=S.user.id+'/'+r.id+'-back-'+Date.now()+'.jpg';
+      const up=await sb.storage.from('vc-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+      if(up.error)throw up.error;
+      const url=sb.storage.from('vc-photos').getPublicUrl(path).data.publicUrl;
+      const cur=S.records.find(x=>x.id===r.id)||r,old=cur.back_src==='photo'?photoPath(cur.back_url):null;
+      saveRecord({...cur,back_url:url,back_full:url,back_src:'photo',back_checked_at:new Date().toISOString(),_keepDg:true,_keepBack:true});
+      if(old)sb.storage.from('vc-photos').remove([old]).catch(()=>{});
+      closeSheet();toast('Saved your photo of the back.');openRecord(r.id);
+    }catch(e){b.disabled=false;b.textContent='Use this photo';toast('Couldn’t save the photo. Check your connection and try again.',6000)}};
+}
+function removeBackPhoto(r){
+  confirmSheet('Remove your photo?','The back will be looked up online again.','Remove',()=>{
+    const cur=S.records.find(x=>x.id===r.id)||r,old=photoPath(cur.back_url);
+    saveRecord({...cur,back_url:null,back_full:null,back_src:null,back_checked_at:null,_keepDg:true,_keepBack:true});
+    if(old&&sb)sb.storage.from('vc-photos').remove([old]).catch(()=>{});
+    closeSheet();openRecord(r.id)});
 }
 function spotLine(id){const s=spotOf(id);if(!s)return '';
   return '<button class="spotline" id="spotGo" aria-label="Show on shelf: spot '+s.pos+' of '+s.total+'"><span class="big">#'+s.pos+'</span><span class="spotline-t"><b>On the shelf</b><span>of '+s.total+(s.before&&s.after?' · between '+esc(s.before.artist)+' and '+esc(s.after.artist):s.before?' · at the end':s.after?' · first':'')+'</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'}
