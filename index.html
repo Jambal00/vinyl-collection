@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Vinyl Collection</title>
 <meta name="theme-color" content="#232026">
-<meta name="vc-version" content="2026-12-12 08:05">
+<meta name="vc-version" content="2026-12-25 16:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -54,7 +54,7 @@ nav.tabs{flex:none;position:relative;z-index:20;background:var(--surface);border
 nav.tabs button{background:none;border:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px var(--body);color:var(--muted);cursor:pointer}
 nav.tabs button .i{font-size:20px;line-height:1;height:24px;display:flex;align-items:center;justify-content:center}
 nav.tabs button[aria-current="page"]{color:var(--accent-ink)}
-nav.tabs button.add .i{background:var(--accent);color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;margin-top:0}
+nav.tabs button.add{color:var(--accent-ink)}nav.tabs button[aria-current="page"] .i svg{stroke-width:2.2}
 .stack{display:flex;flex-direction:column;gap:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
@@ -120,6 +120,20 @@ details.wclaimed>summary::-webkit-details-marker{display:none}
 .wc-t{flex:1}.wc-n{min-width:26px;height:26px;padding:0 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .wc-chev{font-size:22px;line-height:1;color:var(--muted);transition:transform .2s}details.wclaimed[open] .wc-chev{transform:rotate(90deg)}
 details.wclaimed>p{margin:0 0 10px}details.wclaimed .store-item .sleeve{opacity:.85}
+.witem{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px}
+.wopen{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.wopen .sleeve{width:58px;height:58px;flex:none}.wopen .sleeve .badge{display:none}
+.wtext{display:flex;flex-direction:column;gap:2px;min-width:0}.wtext b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wtext .muted{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wtext .facts{margin-top:3px!important;flex-wrap:wrap;gap:4px}.wtext .fact{white-space:nowrap;overflow-wrap:normal;flex:none;font-size:11.5px;padding:0 7px}
+.witem .btn.small{flex:none}
+.iconbtn.more,.iconbtn.info{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.witem .iconbtn.more{width:40px;height:40px}
+.acts{display:flex;flex-direction:column}.acts .eyebrow{padding:2px 2px 10px}
+.act{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:54px;justify-content:center;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.act-t{font-weight:600;font-size:16px}.act-s{font-size:13px;color:var(--muted)}.act.danger .act-t{color:var(--accent-ink)}
+.acts #actCancel{margin-top:12px}
+.spotline{display:flex;align-items:center;gap:12px;width:100%;background:var(--deck);color:#fff;border:0;border-radius:14px;padding:12px 16px;font:inherit;text-align:left;cursor:pointer}
+.spotline .big{font-family:var(--display);font-size:26px;font-weight:700}.spotline-t{flex:1;display:flex;flex-direction:column;font-size:14px;line-height:1.3}.spotline-t span{opacity:.8}
+.flip-bar .dots{display:inline-flex;gap:5px;margin-right:8px;vertical-align:middle}.flip-bar .dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.flip-bar .dots i.on{width:16px;background:var(--ink)}
 .sortline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-4px}.sortline b{color:var(--ink,inherit);font-weight:600}.linkbtn{border:0;background:none;padding:0 2px;min-height:36px;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,#b3341b);cursor:pointer;white-space:nowrap}
 .vlink{width:100%;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.vlink:hover{background:#0000000a}.chev{font-size:14px;font-weight:600;white-space:nowrap;color:var(--accent-ink,inherit)}
 .vstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vstats>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.vstats b{font-size:20px}
@@ -232,11 +246,11 @@ details.help ol{margin:8px 0 4px;padding-left:20px;display:flex;flex-direction:c
 <button id="update-pill" class="hidden" type="button">New version available · Tap to refresh</button>
 <div id="scroller"><main id="view"></main></div>
 <nav class="tabs hidden" id="tabs" aria-label="Sections">
-  <button data-tab="collection"><span class="i">▦</span>Collection</button>
-  <button data-tab="wishlist"><span class="i">♡</span>Wishlist</button>
-  <button data-tab="add" class="add"><span class="i">+</span>Add</button>
-  <button data-tab="value"><span class="i">$</span>Value</button>
-  <button data-tab="check"><span class="i">⌕</span>Check</button>
+  <button data-tab="collection"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></span>Collection</button>
+  <button data-tab="wishlist"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>Wishlist</button>
+  <button data-tab="add" class="add"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Add</button>
+  <button data-tab="value"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>Value</button>
+  <button data-tab="check"><span class="i"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg></span>Check</button>
 </nav>
 <div id="sheetRoot"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -262,7 +276,9 @@ const S={user:null,records:LS.get('vc-records',[]),settings:LS.get('vc-settings'
 function persist(){LS.set('vc-records',S.records);LS.set('vc-settings',S.settings);LS.set('vc-queue',S.queue);renderSync()}
 function renderSync(){const el=$('#sync');if(!S.user){el.classList.add('hidden');return}el.classList.remove('hidden');
   if(S.queue.length){el.textContent=S.queue.length+' to sync';el.className='sync pending';el.title='Saved on this phone; will sync when you are back online'}
-  else{el.textContent='Saved';el.className='sync';el.title='Saved to your account'}}
+  else if(!navigator.onLine){el.textContent='Offline';el.className='sync pending';el.title='Changes save on this phone and sync when you are back online'}
+  else{el.textContent='';el.className='sync hidden';el.title=''}}
+addEventListener('online',()=>renderSync());addEventListener('offline',()=>renderSync());
 const COLS=['id','status','title','artist','year','country','label','catno','barcode','format','genres','styles','cover_url','cover_alt_url','tracks','source','source_id','release_group_id','pressing_confirmed','any_pressing','gift_pick','condition_media','condition_sleeve','bought_where','price_paid','notes','compilation','created_at','desire','buy_url','shelf_section','runout_a','runout_b','not_on_discogs','discogs_match','discogs_release_id','discogs_master_id','back_url','back_full','back_src','back_checked_at'];
 function rowOf(r){const o={};COLS.forEach(k=>{if(r[k]!==undefined)o[k]=r[k]});if(o.price_paid==='')o.price_paid=null;return o}
 async function flush(){
@@ -720,6 +736,12 @@ function renderValue(){
   view.querySelectorAll('.lrow').forEach(t=>t.onclick=()=>openRecord(t.dataset.id));
   renderValueProgress();
 }
+function actionSheet(title,items,onCancel){
+  const sh=openSheet('<div class="acts"><span class="eyebrow">'+esc(title)+'</span>'+items.map((it,i)=>(it.href?'<a class="act'+(it.danger?' danger':'')+'" href="'+esc(it.href)+'" target="_blank" rel="noopener" data-a="'+i+'">':'<button class="act'+(it.danger?' danger':'')+'" data-a="'+i+'">')+'<span class="act-t">'+esc(it.label)+'</span>'+(it.sub?'<span class="act-s">'+esc(it.sub)+'</span>':'')+(it.href?'</a>':'</button>')).join('')+'<button class="btn block" id="actCancel">Cancel</button></div>');
+  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const it=items[+b.dataset.a];if(it.href){closeSheet();if(onCancel)onCancel();return}it.run()});
+  sh.querySelector('#actCancel').onclick=()=>{closeSheet();if(onCancel)onCancel()};
+  return sh;
+}
 function openSheet(html,onClose){
   closeSheet();const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';
   bg.addEventListener('click',e=>{if(e.target===bg)closeSheet()});sheetRoot.appendChild(bg);sheetRoot._onClose=onClose;
@@ -1106,14 +1128,15 @@ function openBackPicker(r){
 }
 function flipHTML(r){
   return '<div class="flip" id="flip"><div class="flip-in"><div class="flip-face">'+sleeve(r,'lg')+'</div><div class="flip-face flip-back" aria-hidden="true"><div class="sleeve"></div></div></div></div>'+
-    '<div class="flip-bar"><span class="small muted" id="flipNote"></span></div>'+(r.status==='owned'&&(r.discogs_release_id||r.source_id)?'<div class="flip-bar"><button class="linkbtn small" id="bpOpen">'+(r.back_checked_at&&!r.back_url?'Pick the back from photos':'Not the back? Pick another')+'</button></div>':'');
+    '<div class="flip-bar"><span class="small muted" id="flipNote"></span></div>';
 }
 function bindFlip(sh,r){
   const flip=sh.querySelector('#flip'),btn=document.createElement('button'),note=sh.querySelector('#flipNote');if(!flip)return;
   const inner=flip.querySelector('.flip-in');let has=false,full='',src='',deg=0;
   const setDeg=(d,anim)=>{deg=d;inner.style.transition=anim?'':'none';inner.style.transform='rotateY('+d+'deg)';
     const on=Math.round(d/180)%2!==0;flip.classList.toggle('on',on);flip.querySelector('.flip-back').setAttribute('aria-hidden',on?'false':'true');
-    if(anim&&has){btn.textContent=on?'See the front ↻':'See the back ↻';note.innerHTML=on?(src==='your pick'?'Your pick':'From '+esc(src))+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):''}};
+    if(anim&&has){note.innerHTML=on?(src==='your pick'?'Your pick':'From '+esc(src))+(full?' · <a href="'+esc(full)+'" target="_blank" rel="noopener">Full size ↗</a>':''):hint}};
+  const hint='<span class="dots" aria-hidden="true"><i class="on"></i><i></i></span>Swipe for the back';
   const toggle=dir=>{if(!has)return;setDeg(deg+(dir||1)*180,true)};
   btn.onclick=()=>toggle(1);const bpo=sh.querySelector('#bpOpen');if(bpo)bpo.onclick=()=>openBackPicker(r);
   let st=null;
@@ -1128,35 +1151,33 @@ function bindFlip(sh,r){
     setDeg(has&&Math.abs(dx)>45?s0.base+(dx>0?180:-180):s0.base,true)};
   flip.onpointerup=end;flip.onpointercancel=end;
   if(!r.cover_url&&!r.discogs_release_id&&!r.source_id)return;
-  note.textContent='Looking for the back…';
+  note.textContent='';
   findBack(r).then(b=>{if(!flip.isConnected)return;note.textContent='';
-    if(!b.u){note.textContent='No back cover found';const bp=sh.querySelector('#bpOpen');if(bp)bp.textContent='Pick the back from photos';return}
+    if(!b.u){note.textContent='';return}
     const img=new Image();img.alt='Back cover of '+r.title;img.decoding='async';img.draggable=false;
-    img.onload=()=>{has=true;full=b.full;src=b.src;flip.querySelector('.flip-back .sleeve').appendChild(img);btn.classList.remove('hidden');flip.classList.add('can')};
+    img.onload=()=>{has=true;full=b.full;src=b.src;flip.querySelector('.flip-back .sleeve').appendChild(img);btn.classList.remove('hidden');flip.classList.add('can');note.innerHTML=hint};
     img.onerror=()=>{note.textContent='No back cover found'};img.src=b.u});
 }
 function openRecord(id){
   const r=S.records.find(x=>x.id===id);if(!r)return;
   const showVal=true;S.revealVal=null; // value is part of every record's details (Nov 29: Look up value button removed)
   const link=safeUrl(sourceLink(r));
-  const sh=openSheet('<div class="sheet-head"><div style="flex:1"><span class="eyebrow">'+(r.status==='owned'?'In my collection':'On my wishlist'+(r.any_pressing?' · any pressing':''))+'</span><h2>'+esc(r.title)+'</h2><p class="muted">'+esc(r.artist)+'</p></div><button class="linkbtn" id="editTop" aria-label="Edit details" style="align-self:flex-start;min-height:44px">Edit</button><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
+  const sh=openSheet('<div class="sheet-head"><div style="flex:1"><span class="eyebrow">'+(r.status==='owned'?'In my collection':'On my wishlist'+(r.any_pressing?' · any pressing':''))+'</span><h2>'+esc(r.title)+'</h2><p class="muted">'+esc(r.artist)+(r.year?' · '+esc(r.year):'')+'</p></div><button class="iconbtn more" id="more" aria-label="More options for this record"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
     (r.status==='wanted'&&S.claimed.includes(r.id)?'<div class="notice info"><b>🎁 Someone in the family is getting you this.</b> Best not to buy it yourself.</div>':'')+(!r.cover_url?'<div class="notice info">No cover yet. <button class="btn small" id="findCover" style="margin-left:6px">Find the cover</button></div>':'')+(r.status==='owned'&&r.pressing_confirmed===false&&!r.not_on_discogs?'<div class="notice warn"><b>Pressing not confirmed.</b> Saved with a best guess. <div class="row" style="margin-top:8px"><button class="btn small dark" id="mbr">Match by runout</button><button class="btn small" id="fixP">Pick from the list</button></div></div>':'')+
     (r.status==='owned'&&r.not_on_discogs?'<div class="notice info"><b>Not on Discogs.</b> This pressing isn’t listed there yet, so it isn’t priced. <div class="row" style="margin-top:8px"><button class="btn small" id="mbr">Match again</button><button class="btn small" id="dgAdd">Add it to Discogs</button></div></div>':'')+
-    '<div class="detail"><div>'+flipHTML(r)+'</div><div class="stack">'+(r.status==='owned'?spotHTML(r.id):'')+
+    '<div class="detail"><div>'+flipHTML(r)+'</div><div class="stack">'+(r.status==='owned'?spotLine(r.id):'')+
     '<dl class="kv">'+facts(r).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+((r.genres||[]).length?'<dt>Genre</dt><dd>'+esc([...(r.genres||[]),...(r.styles||[])].join(', '))+'</dd>':'')+
     (r.runout_a||r.runout_b?'<dt>Runout</dt><dd class="mono">'+esc([r.runout_a?'A: '+r.runout_a:'',r.runout_b?'B: '+r.runout_b:''].filter(Boolean).join(' · '))+'</dd>':'')+(r.condition_media||r.condition_sleeve?'<dt>Condition</dt><dd>Record '+esc(r.condition_media||'—')+' · Sleeve '+esc(r.condition_sleeve||'—')+'</dd>':'')+(r.bought_where?'<dt>Bought</dt><dd>'+esc(r.bought_where)+(r.price_paid!=null&&r.price_paid!==''?' · $'+esc(Number(r.price_paid).toFixed(2)):'')+'</dd>':'')+
     (showVal?valueHTML(r):'')+(r.notes?'<dt>Notes</dt><dd>'+esc(r.notes)+'</dd>':'')+(r.status==='wanted'&&r.desire?'<dt>Desire</dt><dd>'+esc(r.desire)+' of 10</dd>':'')+'</dl>'+(r.status==='wanted'&&safeUrl(r.buy_url)?'<a class="btn small" style="align-self:flex-start" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy it ↗</a>':'')+
-    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(r.status==='owned'&&r.pressing_confirmed!==false&&!r.not_on_discogs?'<button class="btn small ghost" id="mbr2" style="align-self:flex-start;padding-left:0">Wrong pressing? Match by runout</button>':'')+(r.cover_url?'<button class="btn small ghost" id="findCover2" style="align-self:flex-start;padding-left:0">Wrong or missing cover? Find the cover</button>':'')+(!showVal&&r.status==='owned'?'<button class="btn small" id="valShow" data-vbtn style="align-self:flex-start">Look up value</button>':'')+(S.settings.discogs_token&&showVal&&(r.status!=='owned'||S.tab==='value')?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
+    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">See this pressing on '+(r.source==='discogs'?'Discogs':'MusicBrainz')+' ↗</a>':'')+(!showVal&&r.status==='owned'?'<button class="btn small" id="valShow" data-vbtn style="align-self:flex-start">Look up value</button>':'')+(S.settings.discogs_token&&showVal&&(r.status!=='owned'||S.tab==='value')?'<button class="btn small ghost" id="chk1" data-vbtn style="align-self:flex-start;padding-left:0">'+(r.value_checked_at?'Check the '+(r.status==='owned'?'value':'price')+' again':'Check the '+(r.status==='owned'?'value':'price'))+'</button>':'')+
     '</div></div><h3>Tracklist</h3><div id="trkList">'+tracklistHTML(r.tracks,r)+'</div><div id="storyAbout" data-rid="'+esc(r.id)+'">'+aboutHTML(r)+'</div><div id="storyCredits">'+creditsHTML(r)+'</div>'+
-    '<div class="row">'+(r.status==='wanted'?'<button class="btn primary" id="got">I got it</button>':'<button class="btn" id="shelfGo">Show on shelf</button>')+'<button class="btn" id="edit">Edit details</button><button class="btn ghost" id="del" style="color:var(--accent-ink)">Remove</button></div>');
+    (r.status==='wanted'?'<div class="row"><button class="btn primary" id="got">I got it</button></div>':''));
   sh.querySelector('#x').onclick=closeSheet;bindStory(sh,r);loadStory(r);bindFlip(sh,r);
-  sh.querySelector('#editTop').onclick=()=>openSaveForm(r,{editing:true});
-  sh.querySelector('#edit').onclick=()=>openSaveForm(r,{editing:true});
-  sh.querySelector('#del').onclick=()=>confirmRemove(r);
-  const mb1=sh.querySelector('#mbr');if(mb1)mb1.onclick=()=>openMatcher(r);const mb2=sh.querySelector('#mbr2');if(mb2)mb2.onclick=()=>openMatcher(r,{recheck:true});const da=sh.querySelector('#dgAdd');if(da)da.onclick=()=>openDiscogsAdd(r,null);
+  sh.querySelector('#more').onclick=()=>recordMenu(r);
+  const sl=sh.querySelector('#spotGo');if(sl)sl.onclick=()=>{S.focusId=r.id;closeSheet();setTab('shelf')};
+  const mb1=sh.querySelector('#mbr');if(mb1)mb1.onclick=()=>openMatcher(r);const da=sh.querySelector('#dgAdd');if(da)da.onclick=()=>openDiscogsAdd(r,null);
   const fp=sh.querySelector('#fixP');if(fp)fp.onclick=()=>openAddFlow({mode:'owned',fix:r,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}});
   const got=sh.querySelector('#got');if(got)got.onclick=()=>gotIt(r);
-  const fc2=sh.querySelector('#findCover2');if(fc2)fc2.onclick=()=>openAddFlow({mode:r.status,fix:r,keepStatus:true,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}});
   const fc=sh.querySelector('#findCover');if(fc)fc.onclick=()=>openAddFlow({mode:r.status,fix:r,keepStatus:true,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}});
   const c1=sh.querySelector('#chk1');if(c1)c1.onclick=()=>{c1.textContent='Checking Discogs…';checkValues([r.id],{after:()=>{S.revealVal=r.id;closeSheet();openRecord(r.id)}})};
   const vs=sh.querySelector('#valShow');if(vs)vs.onclick=()=>{
@@ -1164,8 +1185,20 @@ function openRecord(id){
     if(fresh){S.revealVal=r.id;closeSheet();openRecord(r.id);return}
     if(!S.settings.discogs_token){toast('Values come from Discogs. Add your free Discogs token in Settings first.',6000);openSettings();return}
     vs.textContent='Checking Discogs…';checkValues([r.id],{after:()=>{S.revealVal=r.id;closeSheet();openRecord(r.id)}})};
-  const sg=sh.querySelector('#shelfGo');if(sg)sg.onclick=()=>{S.focusId=r.id;closeSheet();setTab('shelf')};
 }
+function recordMenu(r){
+  const owned=r.status==='owned',back=()=>openRecord(r.id),cover={mode:r.status,fix:r,keepStatus:true,prefill:{artist:r.artist,title:r.title,barcode:r.barcode}};
+  const items=[{label:'Edit details',sub:owned?'Condition, where you bought it, price, notes':'Desire, buy link, pressing, notes',run:()=>openSaveForm(r,{editing:true})}];
+  if(owned)items.push({label:'Show on shelf',sub:(spotOf(r.id)?'Spot #'+spotOf(r.id).pos+' of '+spotOf(r.id).total:''),run:()=>{S.focusId=r.id;closeSheet();setTab('shelf')}});
+  if(!owned&&safeUrl(r.buy_url)&&!S.claimed.includes(r.id))items.push({label:'Buy it',sub:'Opens the shop',href:r.buy_url});
+  if(owned&&!r.not_on_discogs)items.push({label:'Wrong pressing? Match by runout',sub:'Check the dead-wax code against Discogs',run:()=>openMatcher(r,{recheck:true})});
+  items.push({label:'Find a better cover',sub:'Wrong or missing front cover',run:()=>openAddFlow(cover)});
+  if(owned&&(r.discogs_release_id||r.source_id))items.push({label:'Pick a different back',sub:'From this pressing’s photos',run:()=>openBackPicker(r)});
+  items.push({label:owned?'Remove from collection':'Remove from wishlist',sub:'Asks first',danger:true,run:()=>confirmRemove(r,null)});
+  actionSheet(r.title,items,back);
+}
+function spotLine(id){const s=spotOf(id);if(!s)return '';
+  return '<button class="spotline" id="spotGo" aria-label="Show on shelf: spot '+s.pos+' of '+s.total+'"><span class="big">#'+s.pos+'</span><span class="spotline-t"><b>On the shelf</b><span>of '+s.total+(s.before&&s.after?' · between '+esc(s.before.artist)+' and '+esc(s.after.artist):s.before?' · at the end':s.after?' · first':'')+'</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'}
 function confirmSheet(title,body,yes,onYes){const sh=openSheet('<h2>'+esc(title)+'</h2><p>'+esc(body)+'</p><div class="row"><button class="btn primary" id="yes">'+esc(yes)+'</button><button class="btn" id="no">Cancel</button></div>');sh.querySelector('#yes').onclick=onYes;sh.querySelector('#no').onclick=closeSheet}
 function gotIt(r){
   const sh=openSheet('<div class="sheet-head"><h2>Got “'+esc(r.title)+'”</h2><button class="iconbtn" id="x" aria-label="Close">✕</button></div>'+
@@ -1371,10 +1404,10 @@ function renderWishlist(){
   const giftIds=new Set(all.filter(r=>safeUrl(r.buy_url)&&!S.claimed.includes(r.id)).sort((a,b)=>(b.desire||0)-(a.desire||0)||String(a.created_at).localeCompare(String(b.created_at))).slice(0,10).map(r=>r.id));
   const noLink=all.filter(r=>!safeUrl(r.buy_url)).length;const q=S.wq.toLowerCase();
   const list=all.filter(r=>!q||(r.title+' '+r.artist).toLowerCase().includes(q)).sort((a,b)=>(b.desire||0)-(a.desire||0)||artistKey(a.artist,{ignoreThe:true}).localeCompare(artistKey(b.artist,{ignoreThe:true})));
-  const card=r=>'<div class="store-item">'+sleeve(r)+'<div class="stack" style="gap:6px"><div><b>'+esc(r.title)+'</b><span class="muted">'+esc(r.artist)+'</span></div><div class="small facts" style="margin:0">'+(S.claimed.includes(r.id)?'':(giftIds.has(r.id)?'<span class="fact gift">On gift list</span>':''))+(r.desire?'<span class="fact desire">Desire '+esc(r.desire)+'</span>':'')+(r.value_amount!=null?'<span class="fact">From '+money(r.value_amount)+'</span>':'')+(r.any_pressing?'<span class="fact key">Any pressing</span>':(r.catno||r.country||r.year?'<span class="fact key">'+esc([r.catno,r.country,r.year].filter(Boolean).join(' · '))+'</span>':''))+'</div><div class="row"><button class="btn small primary" data-got="'+esc(r.id)+'">I got it</button><button class="btn small" data-open="'+esc(r.id)+'">Details</button><button class="btn small" data-wedit="'+esc(r.id)+'">Edit</button>'+(safeUrl(r.buy_url)&&!S.claimed.includes(r.id)?'<a class="btn small" href="'+esc(r.buy_url)+'" target="_blank" rel="noopener">Buy ↗</a>':'')+'<button class="btn small ghost" data-wdel="'+esc(r.id)+'" style="color:var(--accent-ink)">Remove</button>'+'</div></div></div>';
+  const card=r=>'<div class="witem"><button class="wopen" data-open="'+esc(r.id)+'" aria-label="Open '+esc(r.title)+'">'+sleeve(r)+'<span class="wtext"><b>'+esc(r.title)+'</b><span class="muted">'+esc(r.artist)+'</span><span class="small facts" style="margin:0">'+(r.desire?'<span class="fact desire">Desire '+esc(r.desire)+'</span>':'')+(r.value_amount!=null?'<span class="fact">From '+money(r.value_amount)+'</span>':'')+(!S.claimed.includes(r.id)&&giftIds.has(r.id)?'<span class="fact gift">Gift list</span>':'')+'</span></span></button><button class="btn small primary" data-got="'+esc(r.id)+'">I got it</button><button class="iconbtn more" data-wmore="'+esc(r.id)+'" aria-label="More for '+esc(r.title)+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>';
   const open=list.filter(r=>!S.claimed.includes(r.id)),claimed=list.filter(r=>S.claimed.includes(r.id));
   view.innerHTML='<div class="stack"><div class="row" style="justify-content:space-between;align-items:center"><h2>Wishlist</h2><span class="row"><span class="muted count">'+all.length+' wanted</span><button class="btn small primary" id="wAdd">+ Add</button><button class="btn small dark" id="shareBtn">Share</button></span></div>'+
-    (all.length?'<input type="search" id="wq" placeholder="Search my wishlist" value="'+esc(S.wq)+'" aria-label="Search my wishlist"><p class="small muted">Saved on this phone too, so it opens even with no signal in the store. Your gift list is your top 10 records that have a buy link'+(noLink?'; the '+noLink+' without a link are just for you':'')+'.</p><div class="list">'+
+    (all.length?'<div class="row" style="flex-wrap:nowrap"><input type="search" id="wq" placeholder="Search my wishlist" value="'+esc(S.wq)+'" aria-label="Search my wishlist" style="flex:1;min-width:0"><button class="iconbtn info" id="wInfo" aria-label="About the wishlist and gift list">i</button></div><div class="list">'+
       (claimed.length?'<details class="wclaimed" id="wClaimed"'+(q&&!open.length?' open':'')+'><summary><span class="wc-t">🎁 Claimed by family</span><span class="wc-n">'+claimed.length+'</span><span class="wc-chev" aria-hidden="true">›</span></summary><p class="small muted">Someone’s getting you these, so don’t buy them yourself. They stay here until you tap “I got it”.</p><div class="list">'+claimed.map(card).join('')+'</div></details>':'')+
       (open.length?'<div class="list">'+open.map(card).join('')+'</div>':(claimed.length&&!q?'<p class="muted">Everything on your wishlist has been claimed.</p>':''))+
       (q&&!list.length?'<p class="muted">Nothing on your wishlist matches “'+esc(S.wq)+'”.</p>':'')+'</div>'
@@ -1385,8 +1418,12 @@ function renderWishlist(){
   $('#shareBtn').onclick=openShare;
   view.querySelectorAll('[data-got]').forEach(b=>b.onclick=()=>gotIt(S.records.find(r=>r.id===b.dataset.got)));
   view.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openRecord(b.dataset.open));
-  view.querySelectorAll('[data-wedit]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.wedit);if(r)openSaveForm(r,{editing:true})});
-  view.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.wdel);if(r)confirmRemove(r)});
+  view.querySelectorAll('[data-wmore]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.wmore);if(!r)return;
+    const items=[{label:'Edit',sub:'Desire, buy link, pressing, notes',run:()=>openSaveForm(r,{editing:true})}];
+    if(safeUrl(r.buy_url)&&!S.claimed.includes(r.id))items.push({label:'Buy it',sub:'Opens the shop',href:r.buy_url});
+    items.push({label:'Remove from wishlist',sub:'Asks first',danger:true,run:()=>confirmRemove(r)});
+    actionSheet(r.title,items)});
+  const wi=$('#wInfo');if(wi)wi.onclick=()=>toast('Your wishlist is saved on this phone too, so it opens with no signal in the store. Your gift list is your top 10 records that have a buy link'+(noLink?'; the '+noLink+' without a link are just for you':'')+'.',7000);
 }
 
 /* shelf */
